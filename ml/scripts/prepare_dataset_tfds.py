@@ -7,12 +7,16 @@ This script writes   data/PlantVillage/{train,val,test}/<class>/<n>.jpg
 train.py expects.
 
 Usage (Google Colab or any machine with tensorflow-datasets):
-    pip install tensorflow-datasets pillow
+    pip install tensorflow-datasets importlib_resources pillow
     python prepare_dataset_tfds.py
 """
 import json, random
 from pathlib import Path
 import numpy as np
+try:
+    import importlib_resources  # noqa: F401  (needed by tensorflow-datasets on newer Python)
+except ImportError:
+    raise SystemExit("Missing package. Run: pip install importlib_resources tensorflow-datasets")
 import tensorflow_datasets as tfds
 from PIL import Image
 
