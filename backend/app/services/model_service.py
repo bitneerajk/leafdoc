@@ -1,4 +1,4 @@
-import json, time, logging
+import json, time, logging, threading
 import numpy as np
 from pathlib import Path
 from typing import Optional
@@ -27,29 +27,80 @@ CLASS_LABELS = [
 
 
 class ModelService:
+    """Loads either a Keras (.h5/.keras) model or a TensorFlow Lite (.tflite) model.
+
+    The TFLite path needs no TensorFlow, only the small `ai-edge-litert`
+    (or `tflite-runtime`) package, so it fits on free 512 MB hosting.
+    """
+
     def __init__(self, model_path: str, input_size: int = 224, threshold: float = 0.70):
         self.model_path   = model_path
         self.input_size   = input_size
         self.threshold    = threshold
         self.model        = None
         self.model_loaded = False
+        self.is_tflite    = str(model_path).lower().endswith(".tflite")
+        self.labels       = list(CLASS_LABELS)
+        self._lock        = threading.Lock()   # TFLite interpreters are not thread-safe
+
+    # -- helpers -----------------------------------------------------------
+    def _load_labels(self):
+        """Use class_labels.json next to the model (written by the training
+        scripts) so label order always matches the trained model."""
+        f = Path(self.model_path).with_name("class_labels.json")
+        if f.exists():
+            labels = json.loads(f.read_text())
+            if isinstance(labels, dict):          # {"label": index} -> ordered list
+                labels = [k for k, _ in sorted(labels.items(), key=lambda kv: kv[1])]
+            self.labels = labels
+            logger.info(f"Loaded {len(labels)} class labels from {f.name}")
+
+    @staticmethod
+    def _tflite_interpreter_cls():
+        try:
+            from ai_edge_litert.interpreter import Interpreter
+            return Interpreter
+        except ImportError:
+            pass
+        try:
+            from tflite_runtime.interpreter import Interpreter
+            return Interpreter
+        except ImportError:
+            import tensorflow as tf
+            return tf.lite.Interpreter
 
     def load_model(self):
         try:
-            import tensorflow as tf
             if not Path(self.model_path).exists():
                 logger.warning(f"⚠️  Model not found at {self.model_path}")
                 return False
             logger.info(f"🔄 Loading model from {self.model_path}...")
-            self.model = tf.keras.models.load_model(self.model_path)
-            self.model_loaded = True
+            self._load_labels()
             dummy = np.zeros((1, self.input_size, self.input_size, 3), dtype=np.float32)
-            self.model.predict(dummy, verbose=0)
+            if self.is_tflite:
+                self.model = self._tflite_interpreter_cls()(model_path=str(self.model_path))
+                self.model.allocate_tensors()
+                self._in  = self.model.get_input_details()[0]["index"]
+                self._out = self.model.get_output_details()[0]["index"]
+            else:
+                import tensorflow as tf
+                self.model = tf.keras.models.load_model(self.model_path)
+            self.model_loaded = True
+            self._infer(dummy)                      # warm-up
             logger.info("✅ Model loaded and warmed up")
             return True
         except Exception as e:
+            self.model_loaded = False
             logger.error(f"❌ Model load error: {e}")
             return False
+
+    def _infer(self, batch: np.ndarray) -> np.ndarray:
+        if self.is_tflite:
+            with self._lock:
+                self.model.set_tensor(self._in, batch)
+                self.model.invoke()
+                return self.model.get_tensor(self._out).copy()[0]
+        return self.model.predict(batch, verbose=0)[0]
 
     def preprocess_image(self, image_bytes: bytes) -> np.ndarray:
         nparr = np.frombuffer(image_bytes, np.uint8)
@@ -67,12 +118,12 @@ class ModelService:
             raise RuntimeError("Model not loaded")
         start = time.time()
         img   = self.preprocess_image(image_bytes)
-        preds = self.model.predict(img, verbose=0)[0]
+        preds = self._infer(img)
         top_idx   = int(np.argmax(preds))
         top_conf  = float(preds[top_idx])
-        top_label = CLASS_LABELS[top_idx]
+        top_label = self.labels[top_idx]
         top3 = [
-            {"class_label": CLASS_LABELS[int(i)], "confidence": round(float(preds[i]) * 100, 2)}
+            {"class_label": self.labels[int(i)], "confidence": round(float(preds[i]) * 100, 2)}
             for i in np.argsort(preds)[::-1][:3]
         ]
         parts = top_label.split("___")

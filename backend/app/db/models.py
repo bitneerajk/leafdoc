@@ -71,7 +71,7 @@ class Disease(Base):
     is_healthy     = Column(Boolean, default=False)
     created_at     = Column(DateTime(timezone=True), server_default=func.now())
     updated_at     = Column(DateTime(timezone=True), onupdate=func.now())
-    crop            = relationship("Crop", back_populates="diseases")
+    crop            = relationship("Crop", back_populates="diseases", lazy="selectin")
     predictions     = relationship("Prediction", back_populates="disease")
 
 
@@ -90,4 +90,4 @@ class Prediction(Base):
     notes            = Column(Text, nullable=True)
     predicted_at     = Column(DateTime(timezone=True), server_default=func.now())
     user             = relationship("User",    back_populates="predictions")
-    disease          = relationship("Disease", back_populates="predictions")
+    disease          = relationship("Disease", back_populates="predictions", lazy="selectin")

@@ -454,17 +454,22 @@ async def seed_database():
             )).scalar_one_or_none()
 
             if not existing:
+                import os, secrets
+                # Never ship a fixed, well-known admin password to a public site.
+                admin_pw = os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
                 admin = User(
                     username      = "admin",
                     email         = "admin@leafdoc.ai",
-                    password_hash = hash_password("Admin@123"),
+                    password_hash = hash_password(admin_pw),
                     full_name     = "LeafDoc Admin",
                     role          = UserRole.ADMIN,
                     is_active     = True,
                 )
                 db.add(admin)
                 await db.flush()
-                print("✅ Admin user created: admin@leafdoc.ai / Admin@123")
+                print("✅ Admin user created: admin@leafdoc.ai")
+                if not os.getenv("ADMIN_PASSWORD"):
+                    print(f"   One-time admin password (save it now): {admin_pw}")
 
             # ── Crops ─────────────────────────────────────────────────────────
             crop_map = {}

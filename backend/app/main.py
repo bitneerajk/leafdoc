@@ -42,7 +42,7 @@ async def lifespan(app: FastAPI):
     if model_service.model_loaded:
         logger.info("✅ ML model loaded")
     else:
-        logger.warning("⚠️  ML model not loaded — place leafdoc_model.h5 in app/models/")
+        logger.warning("⚠️  ML model not loaded — place leafdoc_model.tflite (or .h5) in app/models/ and set MODEL_PATH")
 
     # Create upload directory
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)

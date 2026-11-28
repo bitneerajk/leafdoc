@@ -6,7 +6,32 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-engine = create_async_engine(settings.DATABASE_URL, echo=settings.DEBUG, poolclass=NullPool)
+def normalize_database_url(url: str) -> str:
+    """Accept URLs as given by Neon/Render/Supabase and make them asyncpg-ready.
+
+    postgres://... or postgresql://...  ->  postgresql+asyncpg://...
+    sslmode=require                     ->  ssl=require   (asyncpg's spelling)
+    channel_binding=...                 ->  dropped (not supported by asyncpg)
+    """
+    from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+    if not url.startswith("postgresql+asyncpg://"):
+        return url
+    parts = urlsplit(url)
+    q = []
+    for k, v in parse_qsl(parts.query, keep_blank_values=True):
+        if k == "channel_binding":
+            continue
+        if k == "sslmode":
+            k = "ssl"
+        q.append((k, v))
+    return urlunsplit(parts._replace(query=urlencode(q)))
+
+
+engine = create_async_engine(normalize_database_url(settings.DATABASE_URL), echo=settings.DEBUG, poolclass=NullPool)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine, class_=AsyncSession,

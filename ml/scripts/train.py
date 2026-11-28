@@ -77,30 +77,45 @@ def setup():
 
 
 def build_generators():
+    """Reads data/PlantVillage/{train,val,test}/<class>/*.jpg (made by
+    prepare_dataset.py or prepare_dataset_tfds.py). Only the training set is
+    augmented; the test set is never seen during training or tuning."""
     size = CFG["img_size"]
+    root = Path(CFG["data_dir"])
+    for sub in ("train", "val", "test"):
+        if not (root / sub).is_dir():
+            raise SystemExit(f"❌ {root / sub} not found. Run prepare_dataset first.")
     train_gen = ImageDataGenerator(
-        rescale=1.0/255, validation_split=0.15,
+        rescale=1.0/255,
         horizontal_flip=True, rotation_range=30,
         zoom_range=0.2, width_shift_range=0.1,
         height_shift_range=0.1, shear_range=15,
         brightness_range=[0.8, 1.2], fill_mode="nearest",
     )
-    val_gen = ImageDataGenerator(rescale=1.0/255, validation_split=0.15)
+    plain_gen = ImageDataGenerator(rescale=1.0/255)
 
     train = train_gen.flow_from_directory(
-        CFG["data_dir"], target_size=(size, size),
-        batch_size=CFG["batch_size"], class_mode="categorical",
-        subset="training", seed=CFG["seed"],
+        root / "train", target_size=(size, size),
+        batch_size=CFG["batch_size"], class_mode="categorical", seed=CFG["seed"],
     )
-    val = val_gen.flow_from_directory(
-        CFG["data_dir"], target_size=(size, size),
-        batch_size=CFG["batch_size"], class_mode="categorical",
-        subset="validation", seed=CFG["seed"], shuffle=False,
+    val = plain_gen.flow_from_directory(
+        root / "val", target_size=(size, size),
+        batch_size=CFG["batch_size"], class_mode="categorical", shuffle=False,
     )
-    print(f"✅ Train: {train.samples:,} | Val: {val.samples:,} | Classes: {len(train.class_indices)}")
+    test = plain_gen.flow_from_directory(
+        root / "test", target_size=(size, size),
+        batch_size=CFG["batch_size"], class_mode="categorical", shuffle=False,
+    )
+    labels = [k for k, _ in sorted(train.class_indices.items(), key=lambda kv: kv[1])]
+    assert len(labels) == CFG["num_classes"], f"expected {CFG['num_classes']} classes, found {len(labels)}"
+    assert val.class_indices == train.class_indices == test.class_indices, "class folders differ between splits"
+    CFG["labels"] = labels
+    print(f"✅ Train: {train.samples:,} | Val: {val.samples:,} | Test: {test.samples:,} | Classes: {len(labels)}")
     with open(Path(CFG["model_dir"]) / "class_indices.json", "w") as f:
         json.dump(train.class_indices, f, indent=2)
-    return train, val
+    with open(Path(CFG["model_dir"]) / "class_labels.json", "w") as f:
+        json.dump(labels, f, indent=2)
+    return train, val, test
 
 
 def build_model():
@@ -166,16 +181,16 @@ def train_phase2(model, base, train, val):
     return model, hist
 
 
-def evaluate(model, val):
+def evaluate(model, test):
     print("\n" + "="*55 + "\n  EVALUATION\n" + "="*55)
-    val.reset()
-    probs  = model.predict(val, verbose=1)
+    test.reset()
+    probs  = model.predict(test, verbose=1)
     y_pred = np.argmax(probs, axis=1)
-    y_true = val.classes
+    y_true = test.classes
     acc    = np.mean(y_pred == y_true)
     print(f"\n✅ Test Accuracy: {acc*100:.2f}%")
     print(classification_report(y_true, y_pred,
-          target_names=[CLASS_LABELS[i] for i in range(CFG["num_classes"])], digits=3))
+          target_names=CFG["labels"], digits=3))
     return y_true, y_pred, acc
 
 
@@ -207,7 +222,7 @@ def plot_history(h1, h2=None):
 def plot_confusion_matrix(y_true, y_pred):
     cm     = confusion_matrix(y_true, y_pred)
     cm_norm = cm.astype("float") / cm.sum(axis=1, keepdims=True)
-    labels = [l.split("___")[-1][:15] for l in CLASS_LABELS]
+    labels = [l.split("___")[-1][:15] for l in CFG["labels"]]
     fig, ax = plt.subplots(figsize=(20, 18))
     sns.heatmap(cm_norm, annot=False, cmap="Greens", ax=ax,
                 xticklabels=labels, yticklabels=labels, linewidths=0.3)
@@ -228,7 +243,7 @@ def save_model(model, acc):
         "architecture": "MobileNetV2",
         "num_classes":  CFG["num_classes"],
         "input_size":   CFG["img_size"],
-        "class_labels": CLASS_LABELS,
+        "class_labels": CFG["labels"],
         "accuracy":     float(acc),
         "threshold":    CFG["threshold"],
         "saved_at":     datetime.now().isoformat(),
@@ -244,11 +259,11 @@ def main():
     t0 = time.time()
     print("\n🌿 LeafDoc Plant Disease Detection — Training\n" + "="*55)
     setup()
-    train, val = build_generators()
+    train, val, test = build_generators()
     model, base = build_model()
     model, h1   = train_phase1(model, train, val)
     model, h2   = train_phase2(model, base, train, val)
-    y_true, y_pred, acc = evaluate(model, val)
+    y_true, y_pred, acc = evaluate(model, test)
     plot_history(h1, h2)
     plot_confusion_matrix(y_true, y_pred)
     save_model(model, acc)

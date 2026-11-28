@@ -276,3 +276,20 @@ async def test_image_validation_too_large():
     is_valid, msg = validate_image(large_bytes, "big.jpg", max_mb=5)
     assert is_valid is False
     assert "too large" in msg.lower()
+
+
+# ══════════════════════════════════════════════════════════════════
+#  DEPLOYMENT HELPERS
+# ══════════════════════════════════════════════════════════════════
+def test_normalize_database_url_neon():
+    from app.db.session import normalize_database_url
+    url = normalize_database_url(
+        "postgresql://u:p@ep-x.neon.tech/db?sslmode=require&channel_binding=require")
+    assert url == "postgresql+asyncpg://u:p@ep-x.neon.tech/db?ssl=require"
+
+
+def test_normalize_database_url_render_and_local():
+    from app.db.session import normalize_database_url
+    assert normalize_database_url("postgres://u:p@h/db").startswith("postgresql+asyncpg://")
+    local = "postgresql+asyncpg://postgres:password@localhost:5432/leafdoc_db"
+    assert normalize_database_url(local) == local

@@ -1,0 +1,18 @@
+# Lightweight production requirements (no TensorFlow: the model runs as .tflite)
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+sqlalchemy==2.0.35
+asyncpg==0.29.0
+alembic==1.13.2
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt<4.1
+python-dotenv==1.0.1
+Pillow>=10.4
+pydantic[email]>=2.8
+pydantic-settings>=2.4
+aiofiles==23.2.1
+numpy<2.3
+opencv-python-headless
+ai-edge-litert

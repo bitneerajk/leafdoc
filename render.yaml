@@ -1,0 +1,28 @@
+# Render Blueprint – backend API on the free plan.
+# Database: Neon (free Postgres). Frontend: Vercel.  See docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: leafdoc-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -r requirements-prod.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: MODEL_PATH
+        value: app/models/leafdoc_model.tflite
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false          # paste the Neon connection string in the dashboard
+      - key: ALLOWED_ORIGINS
+        sync: false          # e.g. https://leafdoc.vercel.app
