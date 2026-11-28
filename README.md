@@ -143,7 +143,7 @@ docker-compose up --build
 docker exec leafdoc_backend python -m app.db.seed
 ```
 
-Open **http://localhost:3000** — login with `admin@leafdoc.ai` / `Admin@123`
+Open **http://localhost:3000** — login as `admin@leafdoc.ai` with the password you set in `ADMIN_PASSWORD` before running the seed script (if unset, a random one is printed once)
 
 ---
 

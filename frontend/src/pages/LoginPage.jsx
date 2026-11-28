@@ -159,14 +159,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Demo credentials */}
-        <div style={{ textAlign: "center", marginTop: 16,
-          background: "#f0fdf4", borderRadius: 10, padding: "10px 16px",
-          border: "1px solid #bbf7d0" }}>
-          <p style={{ fontSize: 12, color: "#166534", margin: 0 }}>
-            🧪 Demo: <strong>admin@leafdoc.ai</strong> / <strong>Admin@123</strong>
-          </p>
-        </div>
       </motion.div>
     </div>
   );

@@ -293,3 +293,13 @@ def test_normalize_database_url_render_and_local():
     assert normalize_database_url("postgres://u:p@h/db").startswith("postgresql+asyncpg://")
     local = "postgresql+asyncpg://postgres:password@localhost:5432/leafdoc_db"
     assert normalize_database_url(local) == local
+
+
+@pytest.mark.asyncio
+async def test_register_rejects_script_username(client):
+    res = await client.post("/api/v1/auth/register", json={
+        "username": "<script>alert(1)</script>",
+        "email":    "xss@test.com",
+        "password": "Test@1234",
+    })
+    assert res.status_code == 422

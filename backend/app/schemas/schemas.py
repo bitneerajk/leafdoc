@@ -1,3 +1,4 @@
+import re
 from pydantic import BaseModel, EmailStr, field_validator, ConfigDict
 from typing import Optional, List
 from datetime import datetime
@@ -35,7 +36,16 @@ class UserRegister(BaseModel):
         v = v.strip()
         if len(v) < 3 or len(v) > 50:
             raise ValueError("Username must be 3–50 characters")
+        if not re.fullmatch(r"[A-Za-z0-9_.\-]+", v):
+            raise ValueError("Username may contain only letters, digits, '_', '.' and '-'")
         return v.lower()
+
+    @field_validator("full_name", "phone", "location")
+    @classmethod
+    def no_markup(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and re.search(r"[<>]", v):
+            raise ValueError("Characters '<' and '>' are not allowed")
+        return v
 
     @field_validator("password")
     @classmethod
