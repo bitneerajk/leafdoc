@@ -1,0 +1,107 @@
+version: "3.9"
+
+# ══════════════════════════════════════════════════════════════
+#  LeafDoc – Docker Compose
+#  Services: backend · postgres · redis · frontend (nginx)
+# ══════════════════════════════════════════════════════════════
+
+services:
+
+  # ── PostgreSQL Database ──────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: leafdoc_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       leafdoc_db
+      POSTGRES_USER:     leafdoc_user
+      POSTGRES_PASSWORD: leafdoc_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leafdoc_user -d leafdoc_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis Cache ──────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: leafdoc_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── FastAPI Backend ──────────────────────────────────────────
+  backend:
+    build:
+      context:    ./backend
+      dockerfile: Dockerfile
+    container_name: leafdoc_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME:                    LeafDoc
+      APP_ENV:                     production
+      DEBUG:                       "false"
+      SECRET_KEY:                  ${SECRET_KEY:-super-secret-change-in-prod}
+      DATABASE_URL:                postgresql+asyncpg://leafdoc_user:leafdoc_pass@db:5432/leafdoc_db
+      JWT_SECRET_KEY:              ${JWT_SECRET_KEY:-jwt-secret-change-in-prod}
+      JWT_ALGORITHM:               HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      REFRESH_TOKEN_EXPIRE_DAYS:   "7"
+      UPLOAD_DIR:                  /app/uploads
+      MAX_FILE_SIZE_MB:            "5"
+      MODEL_PATH:                  /app/app/models/leafdoc_model.h5
+      CONFIDENCE_THRESHOLD:        "0.70"
+      ALLOWED_ORIGINS:             http://localhost:3000,http://localhost:80
+    volumes:
+      - uploads_data:/app/uploads
+      - ./backend/app/models:/app/app/models:ro   # mount trained model
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── React Frontend (Nginx) ───────────────────────────────────
+  frontend:
+    build:
+      context:    ./frontend
+      dockerfile: Dockerfile
+    container_name: leafdoc_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# ── Volumes ──────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    name: leafdoc_postgres_data
+  uploads_data:
+    name: leafdoc_uploads_data
+
+# ── Networks ─────────────────────────────────────────────────────
+networks:
+  default:
+    name: leafdoc_network

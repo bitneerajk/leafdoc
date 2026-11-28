@@ -1,0 +1,173 @@
+/**
+ * LeafDoc – Login Page
+ */
+
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Leaf, Eye, EyeOff, Mail, Lock } from "lucide-react";
+import toast from "react-hot-toast";
+import useAuthStore from "../services/authStore";
+
+export default function LoginPage() {
+  const navigate     = useNavigate();
+  const { login }    = useAuthStore();
+
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [show, setShow] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors]   = useState({});
+
+  const validate = () => {
+    const e = {};
+    if (!form.email)    e.email    = "Email is required";
+    if (!form.password) e.password = "Password is required";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    setLoading(true);
+    const result = await login(form.email, form.password);
+    setLoading(false);
+
+    if (result.success) {
+      toast.success("Welcome back! 🌿");
+      navigate("/dashboard");
+    } else {
+      toast.error(result.error || "Login failed");
+    }
+  };
+
+  const inputStyle = (field) => ({
+    width: "100%", padding: "12px 42px 12px 42px",
+    border: `1.5px solid ${errors[field] ? "#fca5a5" : "#e2e8f0"}`,
+    borderRadius: 10, fontSize: 14, outline: "none",
+    background: errors[field] ? "#fef2f2" : "#f8fafc",
+    boxSizing: "border-box",
+    transition: "border 0.15s",
+  });
+
+  return (
+    <div style={{
+      minHeight:  "100vh",
+      background: "linear-gradient(160deg, #f0fdf4 0%, #f8fafc 100%)",
+      display:    "flex", alignItems: "center", justifyContent: "center",
+      padding:    "20px",
+    }}>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+        style={{ width: "100%", maxWidth: 440 }}>
+
+        {/* Logo */}
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{
+            width: 56, height: 56, borderRadius: 16, margin: "0 auto 14px",
+            background: "linear-gradient(135deg, #1A5C1A, #2D8A2D)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}>
+            <Leaf size={28} color="#fff" />
+          </div>
+          <h1 style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
+            Welcome back
+          </h1>
+          <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
+            Sign in to your LeafDoc account
+          </p>
+        </div>
+
+        {/* Form */}
+        <div style={{ background: "#fff", borderRadius: 20, padding: "32px",
+          boxShadow: "0 4px 24px rgba(0,0,0,0.08)" }}>
+          <form onSubmit={handleSubmit}>
+
+            {/* Email */}
+            <div style={{ marginBottom: 18, position: "relative" }}>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 600,
+                color: "#374151", marginBottom: 6 }}>Email</label>
+              <div style={{ position: "relative" }}>
+                <Mail size={16} color="#94a3b8" style={{
+                  position: "absolute", left: 14, top: "50%",
+                  transform: "translateY(-50%)" }} />
+                <input type="email" placeholder="you@example.com"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  style={inputStyle("email")} />
+              </div>
+              {errors.email && (
+                <p style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            {/* Password */}
+            <div style={{ marginBottom: 24, position: "relative" }}>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 600,
+                color: "#374151", marginBottom: 6 }}>Password</label>
+              <div style={{ position: "relative" }}>
+                <Lock size={16} color="#94a3b8" style={{
+                  position: "absolute", left: 14, top: "50%",
+                  transform: "translateY(-50%)" }} />
+                <input type={show ? "text" : "password"} placeholder="••••••••"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  style={inputStyle("password")} />
+                <button type="button" onClick={() => setShow(!show)}
+                  style={{ position: "absolute", right: 14, top: "50%",
+                    transform: "translateY(-50%)", background: "none",
+                    border: "none", cursor: "pointer" }}>
+                  {show ? <EyeOff size={16} color="#94a3b8" />
+                        : <Eye     size={16} color="#94a3b8" />}
+                </button>
+              </div>
+              {errors.password && (
+                <p style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
+                  {errors.password}
+                </p>
+              )}
+            </div>
+
+            {/* Submit */}
+            <motion.button type="submit" disabled={loading}
+              whileHover={!loading ? { scale: 1.02 } : {}}
+              whileTap={!loading ? { scale: 0.98 } : {}}
+              style={{
+                width: "100%", padding: "14px",
+                background: loading
+                  ? "#d1d5db"
+                  : "linear-gradient(135deg, #1A5C1A, #2D8A2D)",
+                color: loading ? "#9ca3af" : "#fff",
+                border: "none", borderRadius: 12,
+                fontSize: 15, fontWeight: 700, cursor: loading ? "wait" : "pointer",
+                boxShadow: loading ? "none" : "0 4px 14px rgba(26,92,26,0.35)",
+              }}>
+              {loading ? "Signing in..." : "Sign In 🌿"}
+            </motion.button>
+          </form>
+
+          {/* Divider */}
+          <div style={{ textAlign: "center", margin: "20px 0 0", fontSize: 14,
+            color: "#64748b" }}>
+            Don't have an account?{" "}
+            <Link to="/register" style={{ color: "#1A5C1A", fontWeight: 700,
+              textDecoration: "none" }}>
+              Create one
+            </Link>
+          </div>
+        </div>
+
+        {/* Demo credentials */}
+        <div style={{ textAlign: "center", marginTop: 16,
+          background: "#f0fdf4", borderRadius: 10, padding: "10px 16px",
+          border: "1px solid #bbf7d0" }}>
+          <p style={{ fontSize: 12, color: "#166534", margin: 0 }}>
+            🧪 Demo: <strong>admin@leafdoc.ai</strong> / <strong>Admin@123</strong>
+          </p>
+        </div>
+      </motion.div>
+    </div>
+  );
+}

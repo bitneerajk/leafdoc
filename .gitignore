@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# Node
+node_modules/
+frontend/dist/
+# Secrets / local config  (never commit real values)
+.env
+backend/.env
+*.pem
+# ML artefacts and data (large)
+ml/data/
+ml/models/*.h5
+ml/models/*.keras
+*.h5
+# Uploads and OS files
+backend/uploads/
+.DS_Store

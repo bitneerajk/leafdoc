@@ -1,0 +1,83 @@
+/**
+ * LeafDoc – Auth Store (Zustand)
+ * Global state for user authentication across the app.
+ */
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { authAPI } from "../services/api";
+
+const useAuthStore = create(
+  persist(
+    (set, get) => ({
+      user:         null,
+      accessToken:  null,
+      refreshToken: null,
+      isLoading:    false,
+      error:        null,
+
+      // ── Login ───────────────────────────────────────────────
+      login: async (email, password) => {
+        set({ isLoading: true, error: null });
+        try {
+          const res = await authAPI.login({ email, password });
+          const { access_token, refresh_token, user } = res.data;
+
+          localStorage.setItem("access_token",  access_token);
+          localStorage.setItem("refresh_token", refresh_token);
+
+          set({
+            user,
+            accessToken:  access_token,
+            refreshToken: refresh_token,
+            isLoading:    false,
+          });
+          return { success: true };
+        } catch (err) {
+          const msg = err.response?.data?.detail || "Login failed.";
+          set({ isLoading: false, error: msg });
+          return { success: false, error: msg };
+        }
+      },
+
+      // ── Register ─────────────────────────────────────────────
+      register: async (data) => {
+        set({ isLoading: true, error: null });
+        try {
+          const res = await authAPI.register(data);
+          set({ isLoading: false });
+          return { success: true, user: res.data };
+        } catch (err) {
+          const msg = err.response?.data?.detail || "Registration failed.";
+          set({ isLoading: false, error: msg });
+          return { success: false, error: msg };
+        }
+      },
+
+      // ── Logout ───────────────────────────────────────────────
+      logout: () => {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        set({ user: null, accessToken: null, refreshToken: null, error: null });
+      },
+
+      // ── Update profile ───────────────────────────────────────
+      updateUser: (userData) => set({ user: { ...get().user, ...userData } }),
+
+      // ── Helpers ──────────────────────────────────────────────
+      isAuthenticated: () => !!get().accessToken && !!get().user,
+      isAdmin:         () => get().user?.role === "admin",
+      clearError:      () => set({ error: null }),
+    }),
+    {
+      name:    "leafdoc-auth",
+      partialize: (state) => ({
+        user:         state.user,
+        accessToken:  state.accessToken,
+        refreshToken: state.refreshToken,
+      }),
+    }
+  )
+);
+
+export default useAuthStore;

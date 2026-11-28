@@ -1,0 +1,105 @@
+import json, time, logging
+import numpy as np
+from pathlib import Path
+from typing import Optional
+import cv2
+from PIL import Image
+import io
+
+logger = logging.getLogger(__name__)
+
+CLASS_LABELS = [
+    "Apple___Apple_scab","Apple___Black_rot","Apple___Cedar_apple_rust","Apple___healthy",
+    "Blueberry___healthy","Cherry_(including_sour)___Powdery_mildew","Cherry_(including_sour)___healthy",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot","Corn_(maize)___Common_rust_",
+    "Corn_(maize)___Northern_Leaf_Blight","Corn_(maize)___healthy",
+    "Grape___Black_rot","Grape___Esca_(Black_Measles)","Grape___Leaf_blight_(Isariopsis_Leaf_Spot)","Grape___healthy",
+    "Orange___Haunglongbing_(Citrus_greening)","Peach___Bacterial_spot","Peach___healthy",
+    "Pepper,_bell___Bacterial_spot","Pepper,_bell___healthy",
+    "Potato___Early_blight","Potato___Late_blight","Potato___healthy",
+    "Raspberry___healthy","Soybean___healthy","Squash___Powdery_mildew",
+    "Strawberry___Leaf_scorch","Strawberry___healthy",
+    "Tomato___Bacterial_spot","Tomato___Early_blight","Tomato___Late_blight",
+    "Tomato___Leaf_Mold","Tomato___Septoria_leaf_spot",
+    "Tomato___Spider_mites Two-spotted_spider_mite","Tomato___Target_Spot",
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus","Tomato___Tomato_mosaic_virus","Tomato___healthy",
+]
+
+
+class ModelService:
+    def __init__(self, model_path: str, input_size: int = 224, threshold: float = 0.70):
+        self.model_path   = model_path
+        self.input_size   = input_size
+        self.threshold    = threshold
+        self.model        = None
+        self.model_loaded = False
+
+    def load_model(self):
+        try:
+            import tensorflow as tf
+            if not Path(self.model_path).exists():
+                logger.warning(f"⚠️  Model not found at {self.model_path}")
+                return False
+            logger.info(f"🔄 Loading model from {self.model_path}...")
+            self.model = tf.keras.models.load_model(self.model_path)
+            self.model_loaded = True
+            dummy = np.zeros((1, self.input_size, self.input_size, 3), dtype=np.float32)
+            self.model.predict(dummy, verbose=0)
+            logger.info("✅ Model loaded and warmed up")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Model load error: {e}")
+            return False
+
+    def preprocess_image(self, image_bytes: bytes) -> np.ndarray:
+        nparr = np.frombuffer(image_bytes, np.uint8)
+        img   = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if img is None:
+            pil_img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+            img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+        img = cv2.resize(img, (self.input_size, self.input_size))
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        img = img.astype(np.float32) / 255.0
+        return np.expand_dims(img, axis=0)
+
+    def predict(self, image_bytes: bytes) -> dict:
+        if not self.model_loaded:
+            raise RuntimeError("Model not loaded")
+        start = time.time()
+        img   = self.preprocess_image(image_bytes)
+        preds = self.model.predict(img, verbose=0)[0]
+        top_idx   = int(np.argmax(preds))
+        top_conf  = float(preds[top_idx])
+        top_label = CLASS_LABELS[top_idx]
+        top3 = [
+            {"class_label": CLASS_LABELS[int(i)], "confidence": round(float(preds[i]) * 100, 2)}
+            for i in np.argsort(preds)[::-1][:3]
+        ]
+        parts = top_label.split("___")
+        return {
+            "class_label":     top_label,
+            "crop":            parts[0].replace("_", " ") if len(parts) > 0 else "Unknown",
+            "disease":         parts[1].replace("_", " ") if len(parts) > 1 else "Unknown",
+            "is_healthy":      "healthy" in top_label.lower(),
+            "confidence":      round(top_conf * 100, 2),
+            "confidence_raw":  top_conf,
+            "above_threshold": top_conf >= self.threshold,
+            "top_predictions": top3,
+            "processing_time": round(time.time() - start, 3),
+        }
+
+
+_model_service: Optional[ModelService] = None
+
+
+def get_model_service() -> ModelService:
+    global _model_service
+    if _model_service is None:
+        from app.config import settings
+        _model_service = ModelService(
+            model_path=settings.MODEL_PATH,
+            input_size=settings.MODEL_INPUT_SIZE,
+            threshold=settings.CONFIDENCE_THRESHOLD,
+        )
+        _model_service.load_model()
+    return _model_service
