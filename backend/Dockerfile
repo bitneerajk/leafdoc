@@ -8,7 +8,7 @@ WORKDIR /build
 
 # Install build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc g++ libpq-dev libgl1-mesa-glx libglib2.0-0 \
+    gcc g++ libpq-dev libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy and install Python dependencies
@@ -24,7 +24,7 @@ WORKDIR /app
 
 # Install runtime system dependencies only
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 libgl1-mesa-glx libglib2.0-0 \
+    libpq5 libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy installed Python packages from builder

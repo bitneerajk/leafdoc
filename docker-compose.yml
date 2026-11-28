@@ -63,16 +63,17 @@ services:
       REFRESH_TOKEN_EXPIRE_DAYS:   "7"
       UPLOAD_DIR:                  /app/uploads
       MAX_FILE_SIZE_MB:            "5"
-      MODEL_PATH:                  /app/app/models/leafdoc_model.h5
+      MODEL_PATH:                  /app/app/models/leafdoc_model.tflite
       CONFIDENCE_THRESHOLD:        "0.70"
       ALLOWED_ORIGINS:             http://localhost:3000,http://localhost:80
+      ADMIN_PASSWORD:              ${ADMIN_PASSWORD:-}
     volumes:
       - uploads_data:/app/uploads
       - ./backend/app/models:/app/app/models:ro   # mount trained model
     ports:
       - "8000:8000"
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -89,7 +90,7 @@ services:
     ports:
       - "3000:80"
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:80 || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:80 >/dev/null || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
