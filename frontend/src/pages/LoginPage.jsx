@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Leaf, Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { Leaf, Eye, EyeOff, User, Lock } from "lucide-react";
 import toast from "react-hot-toast";
 import useAuthStore from "../services/authStore";
 
@@ -13,7 +13,7 @@ export default function LoginPage() {
   const navigate     = useNavigate();
   const { login }    = useAuthStore();
 
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ identifier: "", password: "" });
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors]   = useState({});
@@ -21,7 +21,7 @@ export default function LoginPage() {
 
   const validate = () => {
     const e = {};
-    if (!form.email)    e.email    = "Email is required";
+    if (!form.identifier.trim()) e.identifier = "Username or email is required";
     if (!form.password) e.password = "Password is required";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -33,7 +33,7 @@ export default function LoginPage() {
 
     setServerError("");
     setLoading(true);
-    const result = await login(form.email, form.password);
+    const result = await login(form.identifier, form.password);
     setLoading(false);
 
     if (result.success) {
@@ -94,22 +94,26 @@ export default function LoginPage() {
             )}
 
 
-            {/* Email */}
+            {/* Username or email */}
             <div style={{ marginBottom: 18, position: "relative" }}>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600,
-                color: "#374151", marginBottom: 6 }}>Email</label>
+              <label htmlFor="login-identifier" style={{ display: "block", fontSize: 13,
+                fontWeight: 600, color: "#374151", marginBottom: 6 }}>
+                Username or Email
+              </label>
               <div style={{ position: "relative" }}>
-                <Mail size={16} color="#94a3b8" style={{
+                <User size={16} color="#94a3b8" style={{
                   position: "absolute", left: 14, top: "50%",
                   transform: "translateY(-50%)" }} />
-                <input type="email" placeholder="you@example.com"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  style={inputStyle("email")} />
+                <input id="login-identifier" type="text"
+                  placeholder="your user ID or you@example.com"
+                  autoComplete="username" autoCapitalize="none" spellCheck={false}
+                  value={form.identifier}
+                  onChange={(e) => setForm({ ...form, identifier: e.target.value })}
+                  style={inputStyle("identifier")} />
               </div>
-              {errors.email && (
+              {errors.identifier && (
                 <p style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
-                  {errors.email}
+                  {errors.identifier}
                 </p>
               )}
             </div>

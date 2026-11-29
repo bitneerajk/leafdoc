@@ -167,6 +167,58 @@ async def test_login_wrong_password(client):
 
 
 @pytest.mark.asyncio
+async def test_login_with_username(client):
+    await client.post("/api/v1/auth/register", json={
+        "username": "UserIdLogin",
+        "email":    "userid@test.com",
+        "password": "UserId@1234",
+    })
+    # username is case-insensitive (stored in lower case)
+    res = await client.post("/api/v1/auth/login", json={
+        "identifier": "useridlogin",
+        "password":   "UserId@1234",
+    })
+    assert res.status_code == 200
+    assert res.json()["user"]["email"] == "userid@test.com"
+
+    res = await client.post("/api/v1/auth/login", json={
+        "identifier": "USERIDLOGIN",
+        "password":   "UserId@1234",
+    })
+    assert res.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_login_with_email_in_identifier(client):
+    await client.post("/api/v1/auth/register", json={
+        "username": "identmail",
+        "email":    "identmail@test.com",
+        "password": "Ident@1234",
+    })
+    res = await client.post("/api/v1/auth/login", json={
+        "identifier": "IdentMail@Test.com",
+        "password":   "Ident@1234",
+    })
+    assert res.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_login_unknown_username(client):
+    res = await client.post("/api/v1/auth/login", json={
+        "identifier": "nobody_here",
+        "password":   "Whatever@1234",
+    })
+    assert res.status_code == 401
+    assert "username/email" in res.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_login_missing_identifier(client):
+    res = await client.post("/api/v1/auth/login", json={"password": "Whatever@1234"})
+    assert res.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_get_me(client, auth_headers):
     res = await client.get("/api/v1/auth/me", headers=auth_headers)
     assert res.status_code == 200

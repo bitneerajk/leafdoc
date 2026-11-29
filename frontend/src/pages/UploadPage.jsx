@@ -1,15 +1,17 @@
 /**
  * LeafDoc – Upload Page
- * Core feature: drag-and-drop leaf image upload + prediction trigger.
+ * Core feature: leaf photo from upload (drag-and-drop / browse) or live camera
+ * capture, then prediction.
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
-import { Upload, Leaf, Camera, AlertCircle, X, CheckCircle } from "lucide-react";
+import { Upload, Leaf, Camera, AlertCircle, X } from "lucide-react";
 import { diseaseAPI } from "../services/api";
+import CameraCapture, { shrinkImageFile } from "../components/CameraCapture";
 
 const MAX_SIZE_MB = 5;
 const ACCEPTED    = { "image/jpeg": [], "image/png": [], "image/webp": [] };
@@ -22,6 +24,56 @@ export default function UploadPage() {
   const [loading,    setLoading]    = useState(false);
   const [progress,   setProgress]   = useState(0);
   const [error,      setError]      = useState(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const nativeCameraRef = useRef(null);
+
+  const selectPhoto = (f) => {
+    setError(null);
+    setProgress(0);
+    setFile(f);
+    setPreview(URL.createObjectURL(f));
+  };
+
+  // ── Camera ────────────────────────────────────────────────────────────────
+  // Phones/tablets: open the device camera app directly (input capture).
+  // Laptops/desktops: show a live webcam preview with a shutter button.
+  const openCamera = () => {
+    setError(null);
+    const touchDevice = window.matchMedia?.("(pointer: coarse)").matches;
+    if (touchDevice || !navigator.mediaDevices?.getUserMedia) {
+      nativeCameraRef.current?.click();
+    } else {
+      setShowCamera(true);
+    }
+  };
+
+  const onNativeCapture = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";            // allow taking another photo later
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      setError("That file is not a photo. Please try again.");
+      return;
+    }
+    try {
+      selectPhoto(await shrinkImageFile(f));   // phone photos are often > 5 MB
+    } catch (err) {
+      setError(err.message || "Could not read the photo.");
+    }
+  };
+
+  const onCameraCapture = useCallback((f) => {
+    setShowCamera(false);
+    selectPhoto(f);
+    toast.success("Photo captured 📷");
+  }, []);
+
+  const onCameraClose = useCallback(() => setShowCamera(false), []);
+
+  const onCameraUnavailable = useCallback((msg) => {
+    setShowCamera(false);
+    setError(msg + " You can upload a photo instead.");
+  }, []);
 
   // ── Dropzone ──────────────────────────────────────────────────────────────
   const onDrop = useCallback((accepted, rejected) => {
@@ -39,9 +91,7 @@ export default function UploadPage() {
     }
 
     if (accepted.length > 0) {
-      const f = accepted[0];
-      setFile(f);
-      setPreview(URL.createObjectURL(f));
+      selectPhoto(accepted[0]);
     }
   }, []);
 
@@ -129,7 +179,7 @@ export default function UploadPage() {
             Detect Plant Disease
           </h1>
           <p style={{ fontSize: 16, color: "#64748b", margin: 0 }}>
-            Upload a clear photo of a leaf and get instant AI diagnosis
+            Upload or take a clear photo of a leaf and get instant AI diagnosis
           </p>
         </div>
 
@@ -223,6 +273,39 @@ export default function UploadPage() {
             )}
           </AnimatePresence>
         </div>
+
+        {/* Camera capture */}
+        <input ref={nativeCameraRef} type="file" accept="image/*" capture="environment"
+          onChange={onNativeCapture} style={{ display: "none" }} />
+
+        {!loading && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16 }}>
+            <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+            <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>OR</span>
+            <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+          </div>
+        )}
+        {!loading && (
+          <motion.button type="button" onClick={openCamera}
+            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+            style={{
+              width: "100%", marginTop: 12, padding: "14px 24px",
+              fontSize: 15, fontWeight: 700, borderRadius: 14,
+              border: "2px solid #1A5C1A", background: "#fff", color: "#1A5C1A",
+              cursor: "pointer", display: "flex", alignItems: "center",
+              justifyContent: "center", gap: 10,
+            }}>
+            <Camera size={20} />
+            {file ? "Retake with camera" : "Take a photo with camera"}
+          </motion.button>
+        )}
+
+        {showCamera && (
+          <CameraCapture
+            onCapture={onCameraCapture}
+            onClose={onCameraClose}
+            onUnavailable={onCameraUnavailable} />
+        )}
 
         {/* Error */}
         {error && (

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.db.session import get_db
 from app.db.models import User, UserRole
@@ -57,6 +57,22 @@ async def get_current_user(
             detail      = "Your account is inactive. Contact admin.",
         )
     return user
+
+
+# ── Helper: find a user by username (user ID) or e-mail ───────────────────────
+async def find_user_by_login(db: AsyncSession, identifier: str) -> User | None:
+    """Return the user whose e-mail or username matches, ignoring case.
+
+    A value containing '@' is treated as an e-mail address; anything else as a
+    username. Usernames are stored in lower case at registration.
+    """
+    value = identifier.strip().lower()
+    if "@" in value:
+        query = select(User).where(func.lower(User.email) == value)
+    else:
+        query = select(User).where(User.username == value)
+    result = await db.execute(query)
+    return result.scalar_one_or_none()
 
 
 # ── Dependency: admin only ────────────────────────────────────────────────────
@@ -123,15 +139,14 @@ async def login(data: UserLogin, db: AsyncSession = Depends(get_db)):
     - Access token expires in 60 minutes
     - Refresh token expires in 7 days
     """
-    # Find user by email
-    result = await db.execute(select(User).where(User.email == data.email))
-    user   = result.scalar_one_or_none()
+    # Find user by username (user ID) or e-mail
+    user = await find_user_by_login(db, data.identifier)
 
     # Verify credentials
     if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(
             status_code = status.HTTP_401_UNAUTHORIZED,
-            detail      = "Incorrect email or password.",
+            detail      = "Incorrect username/email or password.",
         )
 
     if not user.is_active:
@@ -166,13 +181,12 @@ async def login_form(
     db:        AsyncSession              = Depends(get_db),
 ):
     """OAuth2 compatible login endpoint — used by Swagger UI Authorize button."""
-    result = await db.execute(select(User).where(User.email == form_data.username))
-    user   = result.scalar_one_or_none()
+    user = await find_user_by_login(db, form_data.username)
 
     if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(
             status_code = status.HTTP_401_UNAUTHORIZED,
-            detail      = "Incorrect email or password.",
+            detail      = "Incorrect username/email or password.",
         )
 
     token_data    = {"sub": str(user.id), "role": user.role}

@@ -1,5 +1,5 @@
 import re
-from pydantic import BaseModel, EmailStr, field_validator, ConfigDict
+from pydantic import BaseModel, EmailStr, field_validator, model_validator, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 from enum import Enum
@@ -56,8 +56,22 @@ class UserRegister(BaseModel):
 
 
 class UserLogin(BaseModel):
-    email:    EmailStr
-    password: str
+    """Login with either the username (user ID) or the e-mail address.
+
+    New clients send ``identifier``; ``email`` is still accepted so that older
+    clients keep working.
+    """
+    identifier: Optional[str] = None
+    email:      Optional[str] = None
+    password:   str
+
+    @model_validator(mode="after")
+    def need_identifier(self) -> "UserLogin":
+        value = (self.identifier or self.email or "").strip()
+        if not value:
+            raise ValueError("Enter your username or e-mail address")
+        self.identifier = value
+        return self
 
 
 class UserResponse(BaseModel):

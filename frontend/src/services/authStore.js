@@ -26,10 +26,11 @@ const useAuthStore = create(
       error:        null,
 
       // ── Login ───────────────────────────────────────────────
-      login: async (email, password) => {
+      // identifier = username (user ID) or e-mail address
+      login: async (identifier, password) => {
         set({ isLoading: true, error: null });
         try {
-          const res = await authAPI.login({ email, password });
+          const res = await authAPI.login({ identifier: identifier.trim(), password });
           const { access_token, refresh_token, user } = res.data;
 
           localStorage.setItem("access_token",  access_token);
