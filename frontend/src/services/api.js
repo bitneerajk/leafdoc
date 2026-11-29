@@ -32,17 +32,23 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
 
+    // Login / register / refresh failures are real errors for the form to show,
+    // not an expired session: never refresh or redirect for them.
+    const isAuthCall = /\/api\/v1\/auth\/(login|register|refresh)/.test(original?.url || "");
+
     // If 401 and haven't retried yet → try token refresh
-    if (error.response?.status === 401 && !original._retry) {
+    if (error.response?.status === 401 && !original._retry && !isAuthCall) {
       original._retry = true;
 
       try {
         const refreshToken = localStorage.getItem("refresh_token");
         if (!refreshToken) throw new Error("No refresh token");
 
-        const res = await axios.post(`${BASE_URL}/api/v1/auth/refresh`, {
-          refresh_token: refreshToken,
-        });
+        // Backend expects refresh_token as a query parameter
+        const res = await axios.post(
+          `${BASE_URL}/api/v1/auth/refresh`, null,
+          { params: { refresh_token: refreshToken } }
+        );
 
         const newToken = res.data.access_token;
         localStorage.setItem("access_token", newToken);
