@@ -13,18 +13,11 @@ Stack: **Colab** (train) → **Neon** (Postgres) → **Render** (FastAPI API) �
 ## 2. Database (Neon)
 1. neon.tech → new project → copy the connection string (`postgresql://...neon.tech/...?sslmode=require`).
 2. Paste it as-is; the app converts it to the asyncpg form automatically.
-3. Seed from your computer (creates tables, 14 crops, 38 diseases, admin user):
-   ```
-   cd backend
-   export DATABASE_URL="<neon string>"
-   export ADMIN_PASSWORD="<choose a strong password>"
-   python -m app.db.seed
-   ```
-   If `ADMIN_PASSWORD` is unset a random one is printed **once**.
+3. Nothing to run locally: the API creates the tables and seeds crops, diseases and the admin user on its first start (set `ADMIN_PASSWORD` in Render; if unset, a random one is printed once in the Render logs).
 
 ## 3. API (Render)
 1. render.com → New → Blueprint → select this repo (uses `render.yaml`).
-2. Set `DATABASE_URL` (Neon string) and `ALLOWED_ORIGINS` (temporarily `*`-free: use your Vercel URL after step 4).
+2. Set `DATABASE_URL` (Neon string, direct/non-pooled), `ADMIN_PASSWORD` and `ALLOWED_ORIGINS` (temporarily `*`-free: use your Vercel URL after step 4).
 3. Deploy. Check `https://<service>.onrender.com/health` → `model_loaded: true`, `database: connected`.
 
 ## 4. Frontend (Vercel)

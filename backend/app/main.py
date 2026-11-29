@@ -37,6 +37,13 @@ async def lifespan(app: FastAPI):
     await init_db()
     logger.info("✅ Database ready")
 
+    # First-run data (crops, diseases, admin user). Safe to repeat: existing rows are skipped.
+    try:
+        from app.db.seed import seed_database
+        await seed_database()
+    except Exception as exc:  # never block startup because of seeding
+        logger.error(f"Seeding failed: {exc}")
+
     # Load ML model
     model_service = get_model_service()
     if model_service.model_loaded:

@@ -26,3 +26,5 @@ services:
         sync: false          # paste the Neon connection string in the dashboard
       - key: ALLOWED_ORIGINS
         sync: false          # e.g. https://leafdoc.vercel.app
+      - key: ADMIN_PASSWORD
+        sync: false          # password for admin@leafdoc.ai (created automatically on first start)
