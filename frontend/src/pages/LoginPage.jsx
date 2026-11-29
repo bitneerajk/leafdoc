@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors]   = useState({});
+  const [serverError, setServerError] = useState("");
 
   const validate = () => {
     const e = {};
@@ -30,6 +31,7 @@ export default function LoginPage() {
     e.preventDefault();
     if (!validate()) return;
 
+    setServerError("");
     setLoading(true);
     const result = await login(form.email, form.password);
     setLoading(false);
@@ -38,6 +40,7 @@ export default function LoginPage() {
       toast.success("Welcome back! 🌿");
       navigate("/dashboard");
     } else {
+      setServerError(result.error || "Request failed. Please try again.");
       toast.error(result.error || "Login failed");
     }
   };
@@ -81,7 +84,15 @@ export default function LoginPage() {
         {/* Form */}
         <div style={{ background: "#fff", borderRadius: 20, padding: "32px",
           boxShadow: "0 4px 24px rgba(0,0,0,0.08)" }}>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} onChange={() => serverError && setServerError("")}>
+            {serverError && (
+              <div role="alert" style={{ background: "#fef2f2", border: "1.5px solid #fca5a5",
+                color: "#b91c1c", borderRadius: 10, padding: "10px 14px", marginBottom: 18,
+                fontSize: 14, fontWeight: 500 }}>
+                {serverError}
+              </div>
+            )}
+
 
             {/* Email */}
             <div style={{ marginBottom: 18, position: "relative" }}>
