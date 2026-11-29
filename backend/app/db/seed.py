@@ -453,8 +453,14 @@ async def seed_database():
                 select(User).where(User.email == "admin@leafdoc.ai")
             )).scalar_one_or_none()
 
+            import os
+            if existing and os.getenv("RESET_ADMIN_PASSWORD", "").lower() == "true" and os.getenv("ADMIN_PASSWORD"):
+                existing.password_hash = hash_password(os.getenv("ADMIN_PASSWORD"))
+                existing.is_active = True
+                print("✅ Admin password reset from ADMIN_PASSWORD")
+
             if not existing:
-                import os, secrets
+                import secrets
                 # Never ship a fixed, well-known admin password to a public site.
                 admin_pw = os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
                 admin = User(
