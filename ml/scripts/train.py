@@ -195,6 +195,8 @@ def evaluate(model, test):
 
 
 def plot_history(h1, h2=None):
+    if h1 is None:           # resumed run: only phase 2 history exists
+        h1, h2 = h2, None
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
     fig.suptitle("LeafDoc Training History", fontweight="bold")
     for ax, metric in zip(axes, ["accuracy", "loss"]):
@@ -260,8 +262,16 @@ def main():
     print("\n🌿 LeafDoc Plant Disease Detection — Training\n" + "="*55)
     setup()
     train, val, test = build_generators()
-    model, base = build_model()
-    model, h1   = train_phase1(model, train, val)
+    ckpt = Path(CFG["model_dir"]) / "best_phase1.keras"
+    if os.getenv("LEAFDOC_RESUME_P2") == "1" and ckpt.exists():
+        # Skip phase 1: continue from the best phase-1 checkpoint saved by an earlier run.
+        print(f"↩️  Resuming from {ckpt} (phase 1 skipped)")
+        model = tf.keras.models.load_model(ckpt)
+        base  = next(l for l in model.layers if isinstance(l, tf.keras.Model))
+        h1    = None
+    else:
+        model, base = build_model()
+        model, h1   = train_phase1(model, train, val)
     model, h2   = train_phase2(model, base, train, val)
     y_true, y_pred, acc = evaluate(model, test)
     plot_history(h1, h2)
