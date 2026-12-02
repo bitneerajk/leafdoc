@@ -130,6 +130,21 @@ export default function ResultPage() {
             </div>
           </div>
 
+          {/* Low-confidence warning */}
+          {result.above_threshold === false && (
+            <div style={{ display: "flex", gap: 10, alignItems: "flex-start",
+              padding: "14px 32px", background: "#fffbeb",
+              borderBottom: "1px solid #fde68a" }}>
+              <HelpCircle size={18} color="#b45309" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div style={{ fontSize: 13.5, color: "#92400e", lineHeight: 1.5 }}>
+                <strong>Not sure about this result.</strong> The model's confidence is
+                below 70%. The photo may be blurry or badly lit, or the plant may not be
+                one of the 14 crops LeafDoc knows. Try a sharper close-up of one leaf in
+                daylight, and confirm with an agriculture expert before treating.
+              </div>
+            </div>
+          )}
+
           {/* Confidence bar */}
           <div style={{ padding: "20px 32px", borderBottom: "1px solid #f1f5f9" }}>
             <div style={{ display: "flex", justifyContent: "space-between",

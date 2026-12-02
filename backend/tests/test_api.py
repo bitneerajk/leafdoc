@@ -297,6 +297,77 @@ async def test_predict_invalid_file_type(client, auth_headers):
 
 
 # ══════════════════════════════════════════════════════════════════
+#  LEAF CHECK (reject photos with no plant leaf)
+# ══════════════════════════════════════════════════════════════════
+def _jpeg(img) -> bytes:
+    import cv2
+    ok, buf = cv2.imencode(".jpg", img)
+    assert ok
+    return buf.tobytes()
+
+
+def _leaf_photo(spots=False, sick=False):
+    """Leaf-shaped green ellipse on a grey background, like PlantVillage."""
+    import cv2, numpy as np
+    img = np.full((300, 300, 3), 120, np.uint8)
+    leaf_bgr = (40, 150, 60) if not sick else (40, 120, 90)        # green / olive
+    cv2.ellipse(img, (150, 150), (120, 70), 30, 0, 360, leaf_bgr, -1)
+    if spots or sick:
+        n = 6 if spots else 14
+        for i in range(n):                                          # brown lesions
+            cv2.circle(img, (80 + (i * 37) % 150, 110 + (i * 23) % 80), 14 if sick else 9,
+                       (30, 70, 140), -1)
+    return _jpeg(img)
+
+
+def _bedsheet_photo():
+    """Blue-and-white pattern with a black cable, like the real non-leaf uploads."""
+    import cv2, numpy as np
+    img = np.full((300, 300, 3), 235, np.uint8)
+    for x in range(0, 300, 20):
+        for y in range(0, 300, 20):
+            cv2.rectangle(img, (x + 3, y + 3), (x + 16, y + 16), (190, 120, 70), 2)
+    cv2.ellipse(img, (60, 260), (80, 50), 0, 180, 360, (20, 20, 20), 5)
+    return _jpeg(img)
+
+
+def test_leaf_check_accepts_leaves():
+    from app.utils.leaf_check import check_leaf
+    for photo in (_leaf_photo(), _leaf_photo(spots=True), _leaf_photo(sick=True)):
+        assert check_leaf(photo).is_leaf
+
+
+def test_leaf_check_rejects_non_leaf():
+    import numpy as np
+    from app.utils.leaf_check import check_leaf
+    plain_white = _jpeg(np.full((200, 200, 3), 245, np.uint8))
+    brown_table = _jpeg(np.full((200, 200, 3), (40, 80, 150), np.uint8))   # brown only
+    for photo in (_bedsheet_photo(), plain_white, brown_table):
+        assert not check_leaf(photo).is_leaf
+
+
+@pytest.mark.asyncio
+async def test_predict_rejects_photo_without_leaf(client, auth_headers):
+    res = await client.post(
+        "/api/v1/disease/predict",
+        headers=auth_headers,
+        files={"file": ("bedsheet.jpg", _bedsheet_photo(), "image/jpeg")},
+    )
+    assert res.status_code == 422
+    assert "No plant leaf" in res.json()["detail"]
+
+
+def test_model_labels_match_disease_table():
+    import json
+    from pathlib import Path
+    from app.services.model_service import canonical_label, CLASS_LABELS
+    raw = json.loads((Path(__file__).parents[1] / "app/models/class_labels.json").read_text())
+    assert [canonical_label(l) for l in raw] == CLASS_LABELS
+    assert canonical_label("Corn___healthy") == "Corn_(maize)___healthy"
+    assert canonical_label("Corn___Common_rust") == "Corn_(maize)___Common_rust_"
+
+
+# ══════════════════════════════════════════════════════════════════
 #  IMAGE PROCESSING TESTS
 # ══════════════════════════════════════════════════════════════════
 @pytest.mark.asyncio

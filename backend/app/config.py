@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     MODEL_PATH:          str   = "app/models/leafdoc_model.h5"
     MODEL_INPUT_SIZE:    int   = 224
     CONFIDENCE_THRESHOLD:float = 0.70
+    LEAF_CHECK_ENABLED:  bool  = True    # reject photos with no plant leaf
 
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
 

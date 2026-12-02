@@ -1,4 +1,4 @@
-import json, time, logging, threading
+import json, re, time, logging, threading
 import numpy as np
 from pathlib import Path
 from typing import Optional
@@ -24,6 +24,22 @@ CLASS_LABELS = [
     "Tomato___Spider_mites Two-spotted_spider_mite","Tomato___Target_Spot",
     "Tomato___Tomato_Yellow_Leaf_Curl_Virus","Tomato___Tomato_mosaic_virus","Tomato___healthy",
 ]
+
+
+def _label_key(label: str) -> str:
+    """'Corn_(maize)___Common_rust_' and 'Corn___Common_rust' -> 'corn___common_rust'."""
+    return re.sub(r"_?\([^)]*\)", "", label).rstrip("_").lower()
+
+
+_CANONICAL = {_label_key(l): l for l in CLASS_LABELS}
+
+
+def canonical_label(label: str) -> str:
+    """Map a training label to the PlantVillage name used in the diseases table.
+
+    The training notebook shortened six names (e.g. 'Corn___healthy' for
+    'Corn_(maize)___healthy'); without this they find no disease record."""
+    return _CANONICAL.get(_label_key(label), label)
 
 
 class ModelService:
@@ -52,7 +68,7 @@ class ModelService:
             labels = json.loads(f.read_text())
             if isinstance(labels, dict):          # {"label": index} -> ordered list
                 labels = [k for k, _ in sorted(labels.items(), key=lambda kv: kv[1])]
-            self.labels = labels
+            self.labels = [canonical_label(l) for l in labels]
             logger.info(f"Loaded {len(labels)} class labels from {f.name}")
 
     @staticmethod

@@ -16,6 +16,7 @@ from app.schemas.schemas import (
 from app.services.model_service import get_model_service, ModelService
 from app.routers.auth import get_current_user
 from app.config import settings
+from app.utils.leaf_check import check_leaf, NO_LEAF_MESSAGE
 
 logger    = logging.getLogger(__name__)
 router    = APIRouter(prefix="/api/v1/disease", tags=["🌿 Disease Detection"])
@@ -37,6 +38,17 @@ async def predict_disease(
     image_bytes = await file.read()
     if len(image_bytes) > settings.max_file_size_bytes:
         raise HTTPException(413, f"File too large. Max: {settings.MAX_FILE_SIZE_MB}MB")
+
+    # The model only knows leaves and would "diagnose" any photo, so check
+    # for a plant leaf first and don't save or score photos without one.
+    if settings.LEAF_CHECK_ENABLED:
+        try:
+            leaf = check_leaf(image_bytes)
+        except Exception:
+            raise HTTPException(400, "File does not appear to be a valid image.")
+        if not leaf.is_leaf:
+            logger.info(f"Rejected non-leaf upload from user {current_user.id}: {leaf.as_dict()}")
+            raise HTTPException(422, NO_LEAF_MESSAGE)
 
     filename  = f"{uuid.uuid4().hex}.{ext}"
     file_path = UPLOAD_DIR / filename
