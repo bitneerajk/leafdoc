@@ -12,12 +12,14 @@ import toast from "react-hot-toast";
 import { Upload, Leaf, Camera, AlertCircle, X } from "lucide-react";
 import { diseaseAPI } from "../services/api";
 import CameraCapture, { shrinkImageFile } from "../components/CameraCapture";
+import { useT, translateServerMessage } from "../i18n";
 
 const MAX_SIZE_MB = 5;
 const ACCEPTED    = { "image/jpeg": [], "image/png": [], "image/webp": [] };
 
 export default function UploadPage() {
   const navigate = useNavigate();
+  const t = useT();
 
   const [file,       setFile]       = useState(null);
   const [preview,    setPreview]    = useState(null);
@@ -52,28 +54,28 @@ export default function UploadPage() {
     e.target.value = "";            // allow taking another photo later
     if (!f) return;
     if (!f.type.startsWith("image/")) {
-      setError("That file is not a photo. Please try again.");
+      setError(t("upload.notAPhoto"));
       return;
     }
     try {
       selectPhoto(await shrinkImageFile(f));   // phone photos are often > 5 MB
     } catch (err) {
-      setError(err.message || "Could not read the photo.");
+      setError(t("upload.cannotRead"));
     }
   };
 
   const onCameraCapture = useCallback((f) => {
     setShowCamera(false);
     selectPhoto(f);
-    toast.success("Photo captured 📷");
-  }, []);
+    toast.success(t("upload.captured"));
+  }, [t]);
 
   const onCameraClose = useCallback(() => setShowCamera(false), []);
 
   const onCameraUnavailable = useCallback((msg) => {
     setShowCamera(false);
-    setError(msg + " You can upload a photo instead.");
-  }, []);
+    setError(`${msg} ${t("upload.cameraFallback")}`);
+  }, [t]);
 
   // ── Dropzone ──────────────────────────────────────────────────────────────
   const onDrop = useCallback((accepted, rejected) => {
@@ -82,18 +84,18 @@ export default function UploadPage() {
     if (rejected.length > 0) {
       const err = rejected[0].errors[0];
       if (err.code === "file-too-large")
-        setError(`File is too large. Maximum size is ${MAX_SIZE_MB}MB.`);
+        setError(t("upload.tooLarge", { max: MAX_SIZE_MB }));
       else if (err.code === "file-invalid-type")
-        setError("Invalid file type. Please upload JPG, PNG, or WEBP.");
+        setError(t("upload.invalidType"));
       else
-        setError("Invalid file. Please try again.");
+        setError(t("upload.invalidFile"));
       return;
     }
 
     if (accepted.length > 0) {
       selectPhoto(accepted[0]);
     }
-  }, []);
+  }, [t]);
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
     onDrop,
@@ -130,7 +132,7 @@ export default function UploadPage() {
       clearInterval(progressInterval);
       setProgress(100);
 
-      toast.success("Analysis complete! 🌿");
+      toast.success(t("upload.done"));
 
       // Navigate to result page with data
       setTimeout(() => {
@@ -140,7 +142,8 @@ export default function UploadPage() {
     } catch (err) {
       clearInterval(progressInterval);
       setProgress(0);
-      const msg = err.response?.data?.detail || "Prediction failed. Please try again.";
+      const detail = err.response?.data?.detail;
+      const msg = (typeof detail === "string" && translateServerMessage(detail)) || t("upload.failed");
       setError(msg);
       toast.error(msg);
     } finally {
@@ -171,17 +174,48 @@ export default function UploadPage() {
             background: "#dcfce7", borderRadius: 99, padding: "6px 18px", marginBottom: 16 }}>
             <Leaf size={16} color="#1A5C1A" />
             <span style={{ fontSize: 13, fontWeight: 600, color: "#1A5C1A" }}>
-              AI Plant Doctor
+              {t("upload.badge")}
             </span>
           </div>
           <h1 style={{ fontSize: 32, fontWeight: 800, color: "#0f172a", margin: "0 0 10px",
             lineHeight: 1.2 }}>
-            Detect Plant Disease
+            {t("upload.title")}
           </h1>
           <p style={{ fontSize: 16, color: "#64748b", margin: 0 }}>
-            Upload or take a clear photo of a leaf and get instant AI diagnosis
+            {t("upload.subtitle")}
           </p>
         </div>
+
+        {/* Camera capture (first: the quickest way for farmers in the field) */}
+        <input ref={nativeCameraRef} type="file" accept="image/*" capture="environment"
+          onChange={onNativeCapture} style={{ display: "none" }} />
+
+        {!loading && (
+          <>
+            <motion.button type="button" onClick={openCamera}
+              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+              style={{
+                width: "100%", padding: "16px 24px",
+                fontSize: 16, fontWeight: 700, borderRadius: 14, border: "none",
+                background: "linear-gradient(135deg, #1A5C1A, #2D8A2D)", color: "#fff",
+                boxShadow: "0 4px 16px rgba(26,92,26,0.30)",
+                cursor: "pointer", display: "flex", alignItems: "center",
+                justifyContent: "center", gap: 10,
+              }}>
+              <Camera size={22} />
+              {file ? t("upload.retakePhoto") : t("upload.takePhoto")}
+            </motion.button>
+            <p style={{ textAlign: "center", fontSize: 12.5, color: "#64748b", margin: "8px 0 0" }}>
+              {t("upload.cameraHint")}
+            </p>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0" }}>
+              <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+              <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>{t("upload.or")}</span>
+              <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+            </div>
+          </>
+        )}
 
         {/* Dropzone */}
         <div
@@ -209,7 +243,7 @@ export default function UploadPage() {
                 exit={{ opacity: 0 }}
                 style={{ position: "relative" }}>
 
-                <img src={preview} alt="Leaf preview"
+                <img src={preview} alt={t("upload.previewAlt")}
                   style={{ width: "100%", maxHeight: 340, objectFit: "contain",
                     borderRadius: 14, marginBottom: 14 }} />
 
@@ -252,14 +286,14 @@ export default function UploadPage() {
                 </div>
 
                 <h3 style={{ fontSize: 18, fontWeight: 700, color: "#1e293b", margin: "0 0 8px" }}>
-                  {isDragActive ? "Drop your leaf photo here!" : "Drag & drop a leaf photo"}
+                  {isDragActive ? t("upload.dropHere") : t("upload.dragDrop")}
                 </h3>
                 <p style={{ fontSize: 14, color: "#94a3b8", margin: "0 0 20px" }}>
-                  or click to browse · JPG, PNG, WEBP · Max {MAX_SIZE_MB}MB
+                  {t("upload.browseHint", { max: MAX_SIZE_MB })}
                 </p>
 
                 <div style={{ display: "flex", justifyContent: "center", gap: 12 }}>
-                  {["📷 Clear photo", "🌿 One leaf", "☀️ Good lighting"].map((tip) => (
+                  {[t("upload.chips.clear"), t("upload.chips.oneLeaf"), t("upload.chips.light")].map((tip) => (
                     <span key={tip} style={{
                       background: "#f8fafc", border: "1px solid #e2e8f0",
                       borderRadius: 99, padding: "4px 12px",
@@ -273,32 +307,6 @@ export default function UploadPage() {
             )}
           </AnimatePresence>
         </div>
-
-        {/* Camera capture */}
-        <input ref={nativeCameraRef} type="file" accept="image/*" capture="environment"
-          onChange={onNativeCapture} style={{ display: "none" }} />
-
-        {!loading && (
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16 }}>
-            <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
-            <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>OR</span>
-            <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
-          </div>
-        )}
-        {!loading && (
-          <motion.button type="button" onClick={openCamera}
-            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-            style={{
-              width: "100%", marginTop: 12, padding: "14px 24px",
-              fontSize: 15, fontWeight: 700, borderRadius: 14,
-              border: "2px solid #1A5C1A", background: "#fff", color: "#1A5C1A",
-              cursor: "pointer", display: "flex", alignItems: "center",
-              justifyContent: "center", gap: 10,
-            }}>
-            <Camera size={20} />
-            {file ? "Retake with camera" : "Take a photo with camera"}
-          </motion.button>
-        )}
 
         {showCamera && (
           <CameraCapture
@@ -325,7 +333,7 @@ export default function UploadPage() {
           <div style={{ marginTop: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between",
               fontSize: 12, color: "#64748b", marginBottom: 6 }}>
-              <span>🧠 Analyzing leaf with AI...</span>
+              <span>{t("upload.analyzingProgress")}</span>
               <span>{Math.round(progress)}%</span>
             </div>
             <div style={{ background: "#e2e8f0", borderRadius: 99, height: 8, overflow: "hidden" }}>
@@ -370,17 +378,17 @@ export default function UploadPage() {
           {loading
             ? (<><div style={{ width: 20, height: 20, border: "2.5px solid rgba(255,255,255,0.3)",
                 borderTop: "2.5px solid #fff", borderRadius: "50%",
-                animation: "spin 0.8s linear infinite" }} />Analyzing...</>)
-            : (<><Leaf size={20} />Detect Disease</>)
+                animation: "spin 0.8s linear infinite" }} />{t("upload.analyzing")}</>)
+            : (<><Leaf size={20} />{t("upload.detect")}</>)
           }
         </motion.button>
 
         {/* Tips */}
         <div style={{ marginTop: 32, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
           {[
-            { icon: "📸", title: "Clear Photo",    desc: "Ensure the leaf fills most of the frame" },
-            { icon: "🌿", title: "Single Leaf",    desc: "One leaf per photo for best accuracy" },
-            { icon: "☀️", title: "Good Lighting",  desc: "Natural daylight works best" },
+            { icon: "📸", title: t("upload.tips.clear.title"),  desc: t("upload.tips.clear.desc") },
+            { icon: "🌿", title: t("upload.tips.single.title"), desc: t("upload.tips.single.desc") },
+            { icon: "☀️", title: t("upload.tips.light.title"),  desc: t("upload.tips.light.desc") },
           ].map((tip) => (
             <div key={tip.title} style={{
               background: "#fff", borderRadius: 12, padding: "14px 16px",

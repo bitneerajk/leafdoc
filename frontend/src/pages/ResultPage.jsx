@@ -12,12 +12,13 @@ import {
   HelpCircle, ArrowLeft, ChevronDown, ChevronUp, Share2
 } from "lucide-react";
 import { diseaseAPI } from "../services/api";
+import { useT, useLanguage, diseaseName } from "../i18n";
 
 // ── Confidence badge color ────────────────────────────────────────────────────
 function getConfidenceStyle(score) {
-  if (score >= 85) return { bg: "#dcfce7", text: "#166534", label: "High" };
-  if (score >= 70) return { bg: "#fef9c3", text: "#854d0e", label: "Medium" };
-  return              { bg: "#fee2e2", text: "#991b1b", label: "Low" };
+  if (score >= 85) return { bg: "#dcfce7", text: "#166534", level: "High" };
+  if (score >= 70) return { bg: "#fef9c3", text: "#854d0e", level: "Medium" };
+  return              { bg: "#fee2e2", text: "#991b1b", level: "Low" };
 }
 
 // ── Severity badge ────────────────────────────────────────────────────────────
@@ -33,6 +34,8 @@ export default function ResultPage() {
   const { predictionId } = useParams();
 
   const result       = state?.result;
+  const t            = useT();
+  const language     = useLanguage();
   const [feedback,   setFeedback]   = useState(null);
   const [showTop3,   setShowTop3]   = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -40,16 +43,19 @@ export default function ResultPage() {
   if (!result) {
     return (
       <div style={{ textAlign: "center", padding: 80 }}>
-        <p style={{ color: "#64748b" }}>Result not found.</p>
+        <p style={{ color: "#64748b" }}>{t("result.notFound")}</p>
         <button onClick={() => navigate("/dashboard")}
           style={{ marginTop: 16, color: "#1A5C1A", background: "none",
             border: "none", cursor: "pointer", fontWeight: 600 }}>
-          ← Go to Upload
+          {t("result.goUpload")}
         </button>
       </div>
     );
   }
 
+  // Names in the chosen language (results opened from History carry only the label)
+  const names      = diseaseName(result.class_label, language);
+  const isHealthy  = result.is_healthy ?? /healthy/i.test(result.class_label || "");
   const confStyle  = getConfidenceStyle(result.confidence);
   const severity   = result.disease_info?.severity_level;
   const sevStyle   = SEVERITY_STYLE[severity] || SEVERITY_STYLE.Medium;
@@ -61,21 +67,21 @@ export default function ResultPage() {
     try {
       await diseaseAPI.submitFeedback(predictionId, { feedback: type });
       setFeedback(type);
-      toast.success("Thanks for your feedback! 🙏");
+      toast.success(t("result.feedbackThanks"));
     } catch {
-      toast.error("Could not submit feedback.");
+      toast.error(t("result.feedbackFailed"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleShare = () => {
-    const text = `I used LeafDoc AI to detect: ${result.disease} in ${result.crop} (${result.confidence}% confidence)`;
+    const text = t("result.shareText", { disease: names.disease, crop: names.crop, confidence: result.confidence?.toFixed(1) });
     if (navigator.share) {
       navigator.share({ title: "LeafDoc Result", text });
     } else {
       navigator.clipboard.writeText(text);
-      toast.success("Result copied to clipboard!");
+      toast.success(t("result.copied"));
     }
   };
 
@@ -92,7 +98,7 @@ export default function ResultPage() {
           style={{ display: "flex", alignItems: "center", gap: 6,
             background: "none", border: "none", cursor: "pointer",
             color: "#64748b", fontSize: 14, marginBottom: 24, padding: 0 }}>
-          <ArrowLeft size={16} /> Back to Upload
+          <ArrowLeft size={16} /> {t("result.back")}
         </button>
 
         {/* ── Main result card ── */}
@@ -102,7 +108,7 @@ export default function ResultPage() {
 
           {/* Status header */}
           <div style={{
-            background: result.is_healthy
+            background: isHealthy
               ? "linear-gradient(135deg, #1A5C1A, #2D8A2D)"
               : "linear-gradient(135deg, #b91c1c, #dc2626)",
             padding: "28px 32px",
@@ -111,7 +117,7 @@ export default function ResultPage() {
             <div style={{ width: 56, height: 56, borderRadius: "50%",
               background: "rgba(255,255,255,0.2)",
               display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {result.is_healthy
+              {isHealthy
                 ? <CheckCircle size={30} color="#fff" />
                 : <AlertTriangle size={30} color="#fff" />
               }
@@ -119,13 +125,13 @@ export default function ResultPage() {
             <div>
               <div style={{ fontSize: 13, color: "rgba(255,255,255,0.75)",
                 fontWeight: 600, marginBottom: 4 }}>
-                {result.is_healthy ? "✅ Plant is Healthy" : "⚠️ Disease Detected"}
+                {isHealthy ? t("result.healthy") : t("result.diseased")}
               </div>
               <h2 style={{ fontSize: 22, fontWeight: 800, color: "#fff", margin: 0 }}>
-                {result.disease.replace(/_/g, " ")}
+                {names.disease}
               </h2>
               <div style={{ fontSize: 14, color: "rgba(255,255,255,0.8)", marginTop: 4 }}>
-                Crop: <strong>{result.crop}</strong>
+                {t("result.crop")} <strong>{names.crop}</strong>
               </div>
             </div>
           </div>
@@ -137,10 +143,7 @@ export default function ResultPage() {
               borderBottom: "1px solid #fde68a" }}>
               <HelpCircle size={18} color="#b45309" style={{ flexShrink: 0, marginTop: 2 }} />
               <div style={{ fontSize: 13.5, color: "#92400e", lineHeight: 1.5 }}>
-                <strong>Not sure about this result.</strong> The model's confidence is
-                below 70%. The photo may be blurry or badly lit, or the plant may not be
-                one of the 14 crops LeafDoc knows. Try a sharper close-up of one leaf in
-                daylight, and confirm with an agriculture expert before treating.
+                <strong>{t("result.unsureTitle")}</strong> {t("result.unsureBody")}
               </div>
             </div>
           )}
@@ -150,7 +153,7 @@ export default function ResultPage() {
             <div style={{ display: "flex", justifyContent: "space-between",
               alignItems: "center", marginBottom: 8 }}>
               <span style={{ fontSize: 13, fontWeight: 600, color: "#475569" }}>
-                Confidence Score
+                {t("result.confidence")}
               </span>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <span style={{
@@ -158,7 +161,7 @@ export default function ResultPage() {
                   borderRadius: 99, padding: "2px 10px",
                   fontSize: 12, fontWeight: 700,
                 }}>
-                  {confStyle.label}
+                  {t(`result.level.${confStyle.level}`)}
                 </span>
                 <span style={{ fontSize: 22, fontWeight: 800, color: confStyle.text }}>
                   {result.confidence.toFixed(1)}%
@@ -179,12 +182,13 @@ export default function ResultPage() {
               />
             </div>
             <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 6 }}>
-              Processing time: {result.processing_time?.toFixed(2)}s
+              {result.processing_time != null &&
+                t("result.processingTime", { s: result.processing_time.toFixed(2) })}
             </div>
           </div>
 
           {/* Disease info */}
-          {result.disease_info && !result.is_healthy && (
+          {result.disease_info && !isHealthy && (
             <div style={{ padding: "24px 32px" }}>
               {/* Severity */}
               {severity && (
@@ -194,19 +198,28 @@ export default function ResultPage() {
                     borderRadius: 99, padding: "4px 14px",
                     fontSize: 12, fontWeight: 700,
                   }}>
-                    🔥 Severity: {severity}
+                    {t("result.severity", {
+                      level: SEVERITY_STYLE[severity] ? t(`result.level.${severity}`) : severity })}
                   </span>
                 </div>
               )}
 
+              {/* Disease details are stored in English for now */}
+              {t("result.detailsInEnglish") && (
+                <p style={{ fontSize: 12.5, color: "#64748b", fontStyle: "italic",
+                  margin: "0 0 14px" }}>
+                  {t("result.detailsInEnglish")}
+                </p>
+              )}
+
               {/* Info sections */}
               {[
-                { label: "📋 Description", value: result.disease_info.description },
-                { label: "🦠 Cause",       value: result.disease_info.cause },
-                { label: "👁️ Symptoms",    value: result.disease_info.symptoms },
-                { label: "💊 Treatment",   value: result.disease_info.treatment },
-                { label: "🌿 Prevention",  value: result.disease_info.prevention },
-                { label: "🧪 Pesticide",   value: result.disease_info.pesticide },
+                { label: t("result.sections.description"), value: result.disease_info.description },
+                { label: t("result.sections.cause"),       value: result.disease_info.cause },
+                { label: t("result.sections.symptoms"),    value: result.disease_info.symptoms },
+                { label: t("result.sections.treatment"),   value: result.disease_info.treatment },
+                { label: t("result.sections.prevention"),  value: result.disease_info.prevention },
+                { label: t("result.sections.pesticide"),   value: result.disease_info.pesticide },
               ].filter((s) => s.value).map((section) => (
                 <div key={section.label} style={{ marginBottom: 16 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#94a3b8",
@@ -223,14 +236,14 @@ export default function ResultPage() {
           )}
 
           {/* Healthy message */}
-          {result.is_healthy && (
+          {isHealthy && (
             <div style={{ padding: "24px 32px", textAlign: "center" }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
               <h3 style={{ fontSize: 20, fontWeight: 700, color: "#166534", margin: "0 0 8px" }}>
-                Your plant looks healthy!
+                {t("result.healthyTitle")}
               </h3>
               <p style={{ fontSize: 14, color: "#64748b" }}>
-                No disease was detected. Keep up with regular care and monitoring.
+                {t("result.healthyBody")}
               </p>
             </div>
           )}
@@ -246,7 +259,7 @@ export default function ResultPage() {
                 display: "flex", justifyContent: "space-between", alignItems: "center",
                 background: "none", border: "none", cursor: "pointer" }}>
               <span style={{ fontSize: 14, fontWeight: 700, color: "#1e293b" }}>
-                📊 Top 3 Predictions
+                {t("result.top3")}
               </span>
               {showTop3 ? <ChevronUp size={18} color="#64748b" />
                         : <ChevronDown size={18} color="#64748b" />}
@@ -259,7 +272,7 @@ export default function ResultPage() {
                       fontSize: 13, marginBottom: 4 }}>
                       <span style={{ color: i === 0 ? "#1A5C1A" : "#64748b",
                         fontWeight: i === 0 ? 700 : 400 }}>
-                        {i + 1}. {p.class_label.replace(/_/g, " ").replace("___", " – ")}
+                        {i + 1}. {diseaseName(p.class_label, language).crop} – {diseaseName(p.class_label, language).disease}
                       </span>
                       <span style={{ fontWeight: 600, color: "#1e293b" }}>
                         {p.confidence.toFixed(1)}%
@@ -283,13 +296,13 @@ export default function ResultPage() {
           style={{ background: "#fff", borderRadius: 16, padding: "20px 24px",
             boxShadow: "0 1px 8px rgba(0,0,0,0.06)", marginBottom: 16 }}>
           <p style={{ fontSize: 14, fontWeight: 700, color: "#1e293b", margin: "0 0 14px" }}>
-            Was this result accurate?
+            {t("result.feedbackQuestion")}
           </p>
           <div style={{ display: "flex", gap: 10 }}>
             {[
-              { type: "Correct",   icon: <ThumbsUp size={16} />,   label: "Yes, Correct" },
-              { type: "Incorrect", icon: <ThumbsDown size={16} />, label: "No, Incorrect" },
-              { type: "Unsure",    icon: <HelpCircle size={16} />, label: "Not Sure" },
+              { type: "Correct",   icon: <ThumbsUp size={16} />,   label: t("result.feedback.Correct") },
+              { type: "Incorrect", icon: <ThumbsDown size={16} />, label: t("result.feedback.Incorrect") },
+              { type: "Unsure",    icon: <HelpCircle size={16} />, label: t("result.feedback.Unsure") },
             ].map(({ type, icon, label }) => (
               <button key={type}
                 onClick={() => handleFeedback(type)}
@@ -317,14 +330,14 @@ export default function ResultPage() {
               background: "#1A5C1A", color: "#fff", border: "none",
               fontWeight: 700, fontSize: 14, cursor: "pointer",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <Leaf size={18} /> Scan Another
+            <Leaf size={18} /> {t("result.scanAnother")}
           </button>
           <button onClick={handleShare}
             style={{ padding: "14px 20px", borderRadius: 12,
               background: "#f1f5f9", color: "#475569", border: "none",
               fontWeight: 700, fontSize: 14, cursor: "pointer",
               display: "flex", alignItems: "center", gap: 8 }}>
-            <Share2 size={18} /> Share
+            <Share2 size={18} /> {t("result.share")}
           </button>
         </div>
       </div>

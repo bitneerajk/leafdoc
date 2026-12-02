@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Camera, X, RefreshCw, AlertCircle } from "lucide-react";
+import { useT } from "../i18n";
 
 const MAX_EDGE = 1600; // longest side of the saved photo, in pixels
 
@@ -56,6 +57,7 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
   const [ready,   setReady]   = useState(false);
   const [error,   setError]   = useState(null);
   const [canFlip, setCanFlip] = useState(false);
+  const t = useT();
 
   // Start (or restart) the camera whenever the facing direction changes
   useEffect(() => {
@@ -65,7 +67,7 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
       setReady(false);
       setError(null);
       if (!navigator.mediaDevices?.getUserMedia) {
-        onUnavailable?.("This browser cannot open the camera here.");
+        onUnavailable?.(t("camera.unsupported"));
         return;
       }
       try {
@@ -84,10 +86,10 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
         setReady(true);
       } catch (err) {
         const msg = err?.name === "NotAllowedError"
-          ? "Camera permission was denied. Allow camera access in the browser, or upload a photo instead."
+          ? t("camera.denied")
           : err?.name === "NotFoundError"
-            ? "No camera was found on this device."
-            : "The camera could not be started.";
+            ? t("camera.notFound")
+            : t("camera.failed");
         setError(msg);
       }
     }
@@ -98,7 +100,8 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
-  }, [facing, onUnavailable]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facing, onUnavailable]);   // not `t`: switching language must not restart the camera
 
   // Close on Escape
   useEffect(() => {
@@ -120,7 +123,7 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Take a photo of a leaf"
+    <div role="dialog" aria-modal="true" aria-label={t("camera.dialogLabel")}
       style={{
         position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,23,42,0.85)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
@@ -132,8 +135,8 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
         {/* Title bar */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
           padding: "12px 16px", color: "#fff" }}>
-          <span style={{ fontWeight: 700, fontSize: 15 }}>📷 Take a photo of the leaf</span>
-          <button onClick={onClose} aria-label="Close camera"
+          <span style={{ fontWeight: 700, fontSize: 15 }}>{t("camera.title")}</span>
+          <button onClick={onClose} aria-label={t("camera.close")}
             style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}>
             <X size={22} color="#fff" />
           </button>
@@ -154,7 +157,7 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
           {!ready && !error && (
             <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
               justifyContent: "center", color: "#cbd5e1", fontSize: 14 }}>
-              Starting camera…
+              {t("camera.starting")}
             </div>
           )}
 
@@ -173,7 +176,7 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
           gap: 24, padding: "16px 16px 20px" }}>
           {canFlip ? (
             <button onClick={() => setFacing((f) => (f === "environment" ? "user" : "environment"))}
-              aria-label="Switch camera"
+              aria-label={t("camera.switch")}
               style={{ width: 44, height: 44, borderRadius: "50%", border: "1.5px solid #334155",
                 background: "#1e293b", cursor: "pointer", display: "flex",
                 alignItems: "center", justifyContent: "center" }}>
@@ -181,7 +184,7 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
             </button>
           ) : <span style={{ width: 44 }} />}
 
-          <button onClick={capture} disabled={!ready || !!error} aria-label="Capture photo"
+          <button onClick={capture} disabled={!ready || !!error} aria-label={t("camera.capture")}
             style={{ width: 68, height: 68, borderRadius: "50%", border: "4px solid #fff",
               background: ready && !error ? "#22c55e" : "#475569",
               cursor: ready && !error ? "pointer" : "not-allowed",
@@ -193,7 +196,7 @@ export default function CameraCapture({ onCapture, onClose, onUnavailable }) {
         </div>
         <p style={{ margin: 0, padding: "0 16px 16px", textAlign: "center",
           color: "#94a3b8", fontSize: 12 }}>
-          Fill the dashed frame with one leaf, in good light.
+          {t("camera.hint")}
         </p>
       </motion.div>
     </div>

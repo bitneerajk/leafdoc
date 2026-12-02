@@ -5,71 +5,69 @@
 
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Leaf, Zap, Shield, BarChart2, ChevronRight, Github } from "lucide-react";
+import { Leaf, Zap, Shield, BarChart2, ChevronRight } from "lucide-react";
+import { useT, useLanguage, cropName } from "../i18n";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 
 const STATS = [
-  { value: "54K+",  label: "Training Images" },
-  { value: "38",    label: "Disease Classes" },
-  { value: "14",    label: "Crop Species"    },
-  { value: ">90%",  label: "Model Accuracy"  },
+  { value: "54K+",  key: "images"   },
+  { value: "38",    key: "classes"  },
+  { value: "14",    key: "crops"    },
+  { value: ">90%",  key: "accuracy" },
 ];
 
 const FEATURES = [
-  {
-    icon: <Zap size={24} color="#1A5C1A" />,
-    title: "Instant Diagnosis",
-    desc: "Get results in under 2 seconds. Upload a leaf photo and our AI does the rest.",
-  },
-  {
-    icon: <Leaf size={24} color="#1A5C1A" />,
-    title: "38 Disease Classes",
-    desc: "Covers 14 crop species including Tomato, Potato, Apple, Grape, and Corn.",
-  },
-  {
-    icon: <Shield size={24} color="#1A5C1A" />,
-    title: "Treatment Guidance",
-    desc: "Each prediction comes with cause, symptoms, treatment, and pesticide recommendations.",
-  },
-  {
-    icon: <BarChart2 size={24} color="#1A5C1A" />,
-    title: "Prediction History",
-    desc: "Track all your scans over time. Monitor disease trends across your farm.",
-  },
+  { icon: <Zap size={24} color="#1A5C1A" />,       key: "instant"   },
+  { icon: <Leaf size={24} color="#1A5C1A" />,      key: "classes"   },
+  { icon: <Shield size={24} color="#1A5C1A" />,    key: "treatment" },
+  { icon: <BarChart2 size={24} color="#1A5C1A" />, key: "history"   },
 ];
 
-const CROPS = ["🍎 Apple", "🌽 Corn", "🍇 Grape", "🍊 Orange", "🥔 Potato",
-               "🍅 Tomato", "🫑 Pepper", "🍓 Strawberry", "🍑 Peach", "🫐 Blueberry"];
+const CROPS = [
+  ["🍎", "Apple"], ["🌽", "Corn_(maize)"], ["🍇", "Grape"], ["🍊", "Orange"], ["🥔", "Potato"],
+  ["🍅", "Tomato"], ["🫑", "Pepper,_bell"], ["🍓", "Strawberry"], ["🍑", "Peach"], ["🫐", "Blueberry"],
+];
 
 export default function LandingPage() {
+  const t = useT();
+  const language = useLanguage();
   return (
-    <div style={{ fontFamily: "Inter, sans-serif", color: "#0f172a", overflowX: "hidden" }}>
+    <div style={{ fontFamily: "Inter, \"Noto Sans Devanagari\", sans-serif", color: "#0f172a", overflowX: "hidden" }}>
 
       {/* ── Navbar ── */}
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
+      <nav className="landing-nav" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
         background: "rgba(255,255,255,0.92)", backdropFilter: "blur(12px)",
         borderBottom: "1px solid #e2e8f0",
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "0 32px", height: 64 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        padding: "0 32px", height: 64, gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
           <div style={{ width: 36, height: 36, borderRadius: 10,
             background: "linear-gradient(135deg, #1A5C1A, #2D8A2D)",
             display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Leaf size={20} color="#fff" />
           </div>
-          <span style={{ fontSize: 18, fontWeight: 800 }}>LeafDoc</span>
+          <span className="landing-brand" style={{ fontSize: 18, fontWeight: 800 }}>LeafDoc</span>
         </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", whiteSpace: "nowrap" }}>
+          <LanguageSwitcher />
           <Link to="/login" style={{ textDecoration: "none", fontSize: 14,
             fontWeight: 600, color: "#475569" }}>
-            Sign In
+            {t("landing.signIn")}
           </Link>
-          <Link to="/register" style={{ textDecoration: "none",
+          <Link to="/register" className="landing-get-started" style={{ textDecoration: "none",
             background: "linear-gradient(135deg, #1A5C1A, #2D8A2D)",
             color: "#fff", padding: "9px 20px", borderRadius: 10,
             fontSize: 14, fontWeight: 700 }}>
-            Get Started
+            {t("landing.getStarted")}
           </Link>
         </div>
+        <style>{`
+          @media (max-width: 520px) {
+            .landing-nav { padding: 0 14px !important; }
+            .landing-get-started { display: none !important; }
+          }
+          @media (max-width: 360px) { .landing-brand { display: none; } }
+        `}</style>
       </nav>
 
       {/* ── Hero ── */}
@@ -87,7 +85,7 @@ export default function LandingPage() {
             marginBottom: 24 }}>
             <Leaf size={16} color="#1A5C1A" />
             <span style={{ fontSize: 13, fontWeight: 700, color: "#1A5C1A" }}>
-              AI-Powered Plant Disease Detection
+              {t("landing.badge")}
             </span>
           </div>
 
@@ -95,13 +93,12 @@ export default function LandingPage() {
             lineHeight: 1.1, margin: "0 0 20px",
             background: "linear-gradient(135deg, #0f172a 0%, #1A5C1A 100%)",
             WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-            Detect Plant Disease<br />in Seconds
+            {t("landing.titleLine1")}<br />{t("landing.titleLine2")}
           </h1>
 
           <p style={{ fontSize: "clamp(16px, 2.5vw, 20px)", color: "#475569",
             lineHeight: 1.7, margin: "0 auto 36px", maxWidth: 560 }}>
-            Upload a leaf photo and get instant AI diagnosis with treatment recommendations.
-            Built with MobileNetV2 and trained on 54,000+ plant images.
+            {t("landing.subtitle")}
           </p>
 
           <div style={{ display: "flex", gap: 14, justifyContent: "center",
@@ -112,14 +109,14 @@ export default function LandingPage() {
               color: "#fff", padding: "15px 30px", borderRadius: 14,
               fontSize: 16, fontWeight: 700,
               boxShadow: "0 8px 24px rgba(26,92,26,0.35)" }}>
-              Start Detecting Free <ChevronRight size={18} />
+              {t("landing.startFree")} <ChevronRight size={18} />
             </Link>
             <Link to="/login" style={{ textDecoration: "none",
               display: "flex", alignItems: "center", gap: 8,
               background: "#fff", color: "#1A5C1A",
               padding: "15px 30px", borderRadius: 14, fontSize: 16, fontWeight: 700,
               border: "2px solid #1A5C1A" }}>
-              Sign In
+              {t("landing.signIn")}
             </Link>
           </div>
 
@@ -127,12 +124,12 @@ export default function LandingPage() {
           <div style={{ display: "flex", gap: 32, justifyContent: "center",
             marginTop: 56, flexWrap: "wrap" }}>
             {STATS.map((s) => (
-              <div key={s.label} style={{ textAlign: "center" }}>
+              <div key={s.key} style={{ textAlign: "center" }}>
                 <div style={{ fontSize: 28, fontWeight: 900, color: "#1A5C1A" }}>
                   {s.value}
                 </div>
                 <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                  {s.label}
+                  {t(`landing.stats.${s.key}`)}
                 </div>
               </div>
             ))}
@@ -146,17 +143,17 @@ export default function LandingPage() {
         <div style={{ maxWidth: 1000, margin: "0 auto" }}>
           <div style={{ textAlign: "center", marginBottom: 56 }}>
             <h2 style={{ fontSize: 36, fontWeight: 800, margin: "0 0 12px" }}>
-              Everything you need to protect your crops
+              {t("landing.featuresTitle")}
             </h2>
             <p style={{ fontSize: 16, color: "#64748b", margin: 0 }}>
-              Powered by deep learning with transfer learning on PlantVillage dataset
+              {t("landing.featuresSubtitle")}
             </p>
           </div>
           <div style={{ display: "grid",
             gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
             gap: 24 }}>
             {FEATURES.map((f, i) => (
-              <motion.div key={f.title}
+              <motion.div key={f.key}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -170,10 +167,10 @@ export default function LandingPage() {
                   {f.icon}
                 </div>
                 <h3 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 10px" }}>
-                  {f.title}
+                  {t(`landing.features.${f.key}.title`)}
                 </h3>
                 <p style={{ fontSize: 14, color: "#64748b", lineHeight: 1.6, margin: 0 }}>
-                  {f.desc}
+                  {t(`landing.features.${f.key}.desc`)}
                 </p>
               </motion.div>
             ))}
@@ -186,21 +183,21 @@ export default function LandingPage() {
         background: "linear-gradient(135deg, #f0fdf4, #ecfdf5)" }}>
         <div style={{ maxWidth: 900, margin: "0 auto", textAlign: "center" }}>
           <h2 style={{ fontSize: 32, fontWeight: 800, margin: "0 0 12px" }}>
-            Supported Crops
+            {t("landing.cropsTitle")}
           </h2>
           <p style={{ fontSize: 16, color: "#64748b", margin: "0 0 40px" }}>
-            14 crop species · 38 disease + healthy classes
+            {t("landing.cropsSubtitle")}
           </p>
           <div style={{ display: "flex", flexWrap: "wrap",
             justifyContent: "center", gap: 12 }}>
-            {CROPS.map((crop) => (
-              <span key={crop} style={{
+            {CROPS.map(([emoji, key]) => (
+              <span key={key} style={{
                 background: "#fff", borderRadius: 99, padding: "10px 20px",
                 fontSize: 14, fontWeight: 600, color: "#1e293b",
                 border: "1.5px solid #dcfce7",
                 boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
               }}>
-                {crop}
+                {emoji} {cropName(key, language)}
               </span>
             ))}
           </div>
@@ -214,11 +211,11 @@ export default function LandingPage() {
           whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
           <h2 style={{ fontSize: 36, fontWeight: 800, color: "#fff",
             margin: "0 0 14px" }}>
-            Ready to protect your crops?
+            {t("landing.ctaTitle")}
           </h2>
           <p style={{ fontSize: 16, color: "rgba(255,255,255,0.8)",
             margin: "0 0 32px" }}>
-            Join thousands of farmers using LeafDoc for instant plant disease diagnosis
+            {t("landing.ctaSubtitle")}
           </p>
           <Link to="/register" style={{ textDecoration: "none",
             display: "inline-flex", alignItems: "center", gap: 8,
@@ -226,7 +223,7 @@ export default function LandingPage() {
             padding: "15px 36px", borderRadius: 14,
             fontSize: 16, fontWeight: 800,
             boxShadow: "0 8px 24px rgba(0,0,0,0.15)" }}>
-            Get Started Free <ChevronRight size={18} />
+            {t("landing.ctaButton")} <ChevronRight size={18} />
           </Link>
         </motion.div>
       </section>
@@ -239,11 +236,11 @@ export default function LandingPage() {
           <Leaf size={18} color="#4ade80" />
           <span style={{ color: "#e2e8f0", fontWeight: 700 }}>LeafDoc</span>
           <span style={{ color: "#475569", fontSize: 13 }}>
-            · AI Plant Disease Detection · MCSP-232
+            · {t("landing.footerTag")}
           </span>
         </div>
         <span style={{ color: "#475569", fontSize: 12 }}>
-          Built with TensorFlow, FastAPI & React
+          {t("landing.footerBuilt")}
         </span>
       </footer>
     </div>

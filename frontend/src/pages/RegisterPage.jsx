@@ -8,10 +8,12 @@ import { motion } from "framer-motion";
 import { Leaf, Eye, EyeOff, Mail, Lock, User, Phone, MapPin } from "lucide-react";
 import toast from "react-hot-toast";
 import useAuthStore from "../services/authStore";
+import { useT, translateServerMessage } from "../i18n";
 
 export default function RegisterPage() {
   const navigate      = useNavigate();
   const { register }  = useAuthStore();
+  const t = useT();
 
   const [form, setForm] = useState({
     username: "", email: "", password: "",
@@ -27,11 +29,11 @@ export default function RegisterPage() {
   const validate = () => {
     const e = {};
     if (!form.username || form.username.length < 3)
-      e.username = "Username must be at least 3 characters";
+      e.username = t("register.usernameMin");
     if (!form.email)
-      e.email = "Email is required";
+      e.email = t("register.emailRequired");
     if (!form.password || form.password.length < 8)
-      e.password = "Password must be at least 8 characters";
+      e.password = t("register.passwordMin");
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -46,11 +48,12 @@ export default function RegisterPage() {
     setLoading(false);
 
     if (result.success) {
-      toast.success("Account created! Please log in. 🌿");
+      toast.success(t("register.created"));
       navigate("/login");
     } else {
-      setServerError(result.error || "Request failed. Please try again.");
-      toast.error(result.error || "Registration failed");
+      const msg = translateServerMessage(result.error) || t("register.failed");
+      setServerError(msg);
+      toast.error(msg);
     }
   };
 
@@ -115,10 +118,10 @@ export default function RegisterPage() {
             <Leaf size={28} color="#fff" />
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
-            Create Account
+            {t("register.title")}
           </h1>
           <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-            Join LeafDoc – AI Plant Doctor
+            {t("register.subtitle")}
           </p>
         </div>
 
@@ -138,31 +141,31 @@ export default function RegisterPage() {
             {/* Required */}
             <div style={{ marginBottom: 8 }}>
               <p style={{ fontSize: 12, color: "#94a3b8", margin: "0 0 16px" }}>
-                Required fields marked with <span style={{ color: "#dc2626" }}>*</span>
+                {t("register.requiredNote")} <span style={{ color: "#dc2626" }}>*</span>
               </p>
             </div>
 
-            {field("username", "Username", <User size={16} color="#94a3b8" />,
-              "text", "e.g. farmer_raj", true)}
-            {field("email", "Email", <Mail size={16} color="#94a3b8" />,
+            {field("username", t("register.username"), <User size={16} color="#94a3b8" />,
+              "text", t("register.usernamePlaceholder"), true)}
+            {field("email", t("register.email"), <Mail size={16} color="#94a3b8" />,
               "email", "you@example.com", true)}
-            {field("password", "Password", <Lock size={16} color="#94a3b8" />,
-              show ? "text" : "password", "Min. 8 characters", true)}
+            {field("password", t("register.password"), <Lock size={16} color="#94a3b8" />,
+              show ? "text" : "password", t("register.passwordPlaceholder"), true)}
 
             {/* Divider */}
             <div style={{ borderTop: "1px solid #f1f5f9", margin: "16px 0 16px",
               display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ fontSize: 12, color: "#94a3b8", whiteSpace: "nowrap" }}>
-                Optional details
+                {t("register.optional")}
               </span>
             </div>
 
-            {field("full_name", "Full Name", <User size={16} color="#94a3b8" />,
-              "text", "Your full name")}
-            {field("phone", "Phone", <Phone size={16} color="#94a3b8" />,
+            {field("full_name", t("register.fullName"), <User size={16} color="#94a3b8" />,
+              "text", t("register.fullNamePlaceholder"))}
+            {field("phone", t("register.phone"), <Phone size={16} color="#94a3b8" />,
               "tel", "+91 98765 43210")}
-            {field("location", "Location", <MapPin size={16} color="#94a3b8" />,
-              "text", "City / Village, State")}
+            {field("location", t("register.location"), <MapPin size={16} color="#94a3b8" />,
+              "text", t("register.locationPlaceholder"))}
 
             <motion.button type="submit" disabled={loading}
               whileHover={!loading ? { scale: 1.02 } : {}}
@@ -178,15 +181,15 @@ export default function RegisterPage() {
                 cursor: loading ? "wait" : "pointer",
                 boxShadow: loading ? "none" : "0 4px 14px rgba(26,92,26,0.35)",
               }}>
-              {loading ? "Creating account..." : "Create Account 🌿"}
+              {loading ? t("register.submitting") : t("register.submit")}
             </motion.button>
           </form>
 
           <div style={{ textAlign: "center", marginTop: 20, fontSize: 14, color: "#64748b" }}>
-            Already have an account?{" "}
+            {t("register.haveAccount")}{" "}
             <Link to="/login" style={{ color: "#1A5C1A", fontWeight: 700,
               textDecoration: "none" }}>
-              Sign in
+              {t("register.signIn")}
             </Link>
           </div>
         </div>

@@ -7,24 +7,27 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Leaf, Upload, Clock, User, LogOut, Shield, Menu, X } from "lucide-react";
 import useAuthStore from "../services/authStore";
 import toast from "react-hot-toast";
+import { useT } from "../i18n";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, isAdmin } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
+  const t = useT();
 
   const handleLogout = () => {
     logout();
-    toast.success("Logged out successfully");
+    toast.success(t("nav.loggedOut"));
     navigate("/");
   };
 
   const links = [
-    { to: "/dashboard", icon: <Upload size={16} />,  label: "Scan"    },
-    { to: "/history",   icon: <Clock size={16} />,   label: "History" },
-    { to: "/profile",   icon: <User size={16} />,    label: "Profile" },
-    ...(isAdmin() ? [{ to: "/admin", icon: <Shield size={16} />, label: "Admin" }] : []),
+    { to: "/dashboard", icon: <Upload size={16} />,  label: t("nav.scan")    },
+    { to: "/history",   icon: <Clock size={16} />,   label: t("nav.history") },
+    { to: "/profile",   icon: <User size={16} />,    label: t("nav.profile") },
+    ...(isAdmin() ? [{ to: "/admin", icon: <Shield size={16} />, label: t("nav.admin") }] : []),
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -58,12 +61,13 @@ export default function Navbar() {
             LeafDoc
           </div>
           <div style={{ fontSize: 10, color: "#94a3b8", lineHeight: 1 }}>
-            AI Plant Doctor
+            {t("common.tagline")}
           </div>
         </div>
       </Link>
 
-      {/* Desktop nav links */}
+      {/* Right side: desktop links, language (always visible), mobile menu */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 4 }}
            className="desktop-nav">
         {links.map(({ to, icon, label }) => (
@@ -88,7 +92,7 @@ export default function Navbar() {
         <div style={{ display: "flex", alignItems: "center", gap: 10,
           marginLeft: 12, paddingLeft: 12, borderLeft: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: 13, color: "#475569" }}>
-            Hi, <strong>{user?.username}</strong>
+            {t("nav.hi")} <strong>{user?.username}</strong>
           </div>
           <button onClick={handleLogout}
             style={{
@@ -98,17 +102,20 @@ export default function Navbar() {
               color:      "#dc2626", fontSize: 13, fontWeight: 600,
               cursor:     "pointer",
             }}>
-            <LogOut size={15} /> Logout
+            <LogOut size={15} /> {t("nav.logout")}
           </button>
         </div>
       </div>
 
+      <LanguageSwitcher />
+
       {/* Mobile hamburger */}
-      <button onClick={() => setMenuOpen(!menuOpen)}
+      <button onClick={() => setMenuOpen(!menuOpen)} aria-label={t("nav.menu")}
         style={{ background: "none", border: "none", cursor: "pointer",
           display: "none" }} className="mobile-menu-btn">
         {menuOpen ? <X size={24} color="#1e293b" /> : <Menu size={24} color="#1e293b" />}
       </button>
+      </div>
 
       {/* Mobile dropdown */}
       {menuOpen && (
@@ -137,7 +144,7 @@ export default function Navbar() {
               padding: "12px 0", marginTop: 4, background: "none", border: "none",
               color: "#dc2626", fontWeight: 600, fontSize: 15, cursor: "pointer",
             }}>
-            <LogOut size={16} /> Logout
+            <LogOut size={16} /> {t("nav.logout")}
           </button>
         </div>
       )}

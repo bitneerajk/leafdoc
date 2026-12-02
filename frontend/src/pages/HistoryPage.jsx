@@ -8,10 +8,12 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Clock, Leaf, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
 import { diseaseAPI } from "../services/api";
+import { useT, useLanguage, diseaseName } from "../i18n";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function StatusBadge({ label }) {
+  const t = useT();
   const isHealthy = label?.toLowerCase().includes("healthy");
   return (
     <span style={{
@@ -20,13 +22,15 @@ function StatusBadge({ label }) {
       borderRadius: 99, padding: "3px 10px",
       fontSize:     11, fontWeight: 700,
     }}>
-      {isHealthy ? "✅ Healthy" : "⚠️ Diseased"}
+      {isHealthy ? t("history.healthy") : t("history.diseased")}
     </span>
   );
 }
 
 export default function HistoryPage() {
   const navigate     = useNavigate();
+  const t            = useT();
+  const language     = useLanguage();
   const [data,    setData]    = useState([]);
   const [loading, setLoading] = useState(true);
   const [page,    setPage]    = useState(1);
@@ -57,7 +61,7 @@ export default function HistoryPage() {
           <div style={{ width: 40, height: 40, border: "3px solid #dcfce7",
             borderTop: "3px solid #1A5C1A", borderRadius: "50%",
             animation: "spin 0.8s linear infinite", margin: "0 auto 16px" }} />
-          <p style={{ color: "#64748b", fontSize: 14 }}>Loading history...</p>
+          <p style={{ color: "#64748b", fontSize: 14 }}>{t("history.loading")}</p>
         </div>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -79,10 +83,10 @@ export default function HistoryPage() {
           </div>
           <div>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", margin: 0 }}>
-              Prediction History
+              {t("history.title")}
             </h1>
             <p style={{ fontSize: 13, color: "#64748b", margin: 0 }}>
-              Your past leaf scans and diagnoses
+              {t("history.subtitle")}
             </p>
           </div>
         </div>
@@ -92,16 +96,16 @@ export default function HistoryPage() {
           <div style={{ textAlign: "center", padding: "80px 20px" }}>
             <Leaf size={48} color="#d1d5db" style={{ marginBottom: 16 }} />
             <h3 style={{ fontSize: 18, fontWeight: 700, color: "#94a3b8", margin: "0 0 8px" }}>
-              No predictions yet
+              {t("history.emptyTitle")}
             </h3>
             <p style={{ fontSize: 14, color: "#cbd5e1", margin: "0 0 20px" }}>
-              Upload your first leaf photo to get started
+              {t("history.emptyBody")}
             </p>
             <button onClick={() => navigate("/dashboard")}
               style={{ padding: "12px 24px", background: "#1A5C1A",
                 color: "#fff", border: "none", borderRadius: 10,
                 fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
-              Start Scanning 🌿
+              {t("history.start")}
             </button>
           </div>
         )}
@@ -133,7 +137,7 @@ export default function HistoryPage() {
                     overflow: "hidden" }}>
                     {item.image_url ? (
                       <img src={`${BASE_URL}${item.image_url}`}
-                        alt="Leaf"
+                        alt={t("history.leafAlt")}
                         style={{ width: "100%", height: "100%", objectFit: "cover" }}
                         onError={(e) => { e.target.style.display = "none"; }}
                       />
@@ -149,8 +153,9 @@ export default function HistoryPage() {
                       <div style={{ fontSize: 13, fontWeight: 700, color: "#1e293b",
                         flex: 1, marginRight: 8, lineHeight: 1.3 }}>
                         {item.class_label
-                          ? item.class_label.split("___")[1]?.replace(/_/g, " ") || "Unknown"
-                          : "Processing..."}
+                          ? (() => { const n = diseaseName(item.class_label, language);
+                              return `${n.crop} – ${n.disease}`; })()
+                          : t("history.unknown")}
                       </div>
                       <StatusBadge label={item.class_label} />
                     </div>
@@ -158,7 +163,7 @@ export default function HistoryPage() {
                     <div style={{ display: "flex", justifyContent: "space-between",
                       alignItems: "center" }}>
                       <div style={{ fontSize: 12, color: "#94a3b8" }}>
-                        {new Date(item.predicted_at).toLocaleDateString("en-IN", {
+                        {new Date(item.predicted_at).toLocaleDateString(t("common.dateLocale"), {
                           day: "numeric", month: "short", year: "numeric"
                         })}
                       </div>
@@ -172,7 +177,7 @@ export default function HistoryPage() {
                     {item.feedback && (
                       <div style={{ marginTop: 8, fontSize: 11,
                         color: "#64748b", fontStyle: "italic" }}>
-                        Feedback: {item.feedback}
+                        {t("history.feedback", { value: t(`history.feedbackValue.${item.feedback}`) })}
                       </div>
                     )}
                   </div>
@@ -193,11 +198,11 @@ export default function HistoryPage() {
                   cursor: page === 1 ? "default" : "pointer",
                   fontWeight: 600, fontSize: 14,
                 }}>
-                <ChevronLeft size={16} /> Previous
+                <ChevronLeft size={16} /> {t("history.previous")}
               </button>
 
               <span style={{ fontSize: 14, color: "#64748b", fontWeight: 600 }}>
-                Page {page}
+                {t("history.page", { n: page })}
               </span>
 
               <button onClick={() => setPage(page + 1)}
@@ -210,7 +215,7 @@ export default function HistoryPage() {
                   cursor: !hasMore ? "default" : "pointer",
                   fontWeight: 600, fontSize: 14,
                 }}>
-                Next <ChevronRight size={16} />
+                {t("history.next")} <ChevronRight size={16} />
               </button>
             </div>
           </>

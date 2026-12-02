@@ -8,9 +8,11 @@ import { User, Phone, MapPin, Lock, Save, CheckCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import useAuthStore from "../services/authStore";
 import { authAPI } from "../services/api";
+import { useT, translateServerMessage } from "../i18n";
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuthStore();
+  const t = useT();
 
   const [profile, setProfile] = useState({
     full_name: user?.full_name || "",
@@ -33,9 +35,9 @@ export default function ProfilePage() {
     try {
       const res = await authAPI.updateProfile(profile);
       updateUser(res.data);
-      toast.success("Profile updated! ✅");
+      toast.success(t("profile.updated"));
     } catch {
-      toast.error("Failed to update profile.");
+      toast.error(t("profile.updateFailed"));
     } finally {
       setSaving(false);
     }
@@ -45,11 +47,11 @@ export default function ProfilePage() {
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (pwForm.new_password !== pwForm.confirm) {
-      toast.error("Passwords do not match.");
+      toast.error(t("profile.mismatch"));
       return;
     }
     if (pwForm.new_password.length < 8) {
-      toast.error("Password must be at least 8 characters.");
+      toast.error(t("profile.tooShort"));
       return;
     }
     setPwLoading(true);
@@ -58,11 +60,12 @@ export default function ProfilePage() {
         current_password: pwForm.current_password,
         new_password:     pwForm.new_password,
       });
-      toast.success("Password changed successfully! 🔐");
+      toast.success(t("profile.changed"));
       setPwForm({ current_password: "", new_password: "", confirm: "" });
       setChangePw(false);
     } catch (err) {
-      toast.error(err.response?.data?.detail || "Password change failed.");
+      const detail = err.response?.data?.detail;
+      toast.error((typeof detail === "string" && translateServerMessage(detail)) || t("profile.changeFailed"));
     } finally {
       setPwLoading(false);
     }
@@ -109,7 +112,7 @@ export default function ProfilePage() {
             color:      user?.role === "admin" ? "#854d0e" : "#166534",
             borderRadius: 99, padding: "3px 12px", fontSize: 12, fontWeight: 700,
           }}>
-            {user?.role === "admin" ? "👑 Admin" : "🌿 User"}
+            {user?.role === "admin" ? t("profile.admin") : t("profile.user")}
           </span>
         </motion.div>
 
@@ -119,14 +122,14 @@ export default function ProfilePage() {
             boxShadow: "0 4px 24px rgba(0,0,0,0.06)", marginBottom: 16 }}>
           <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1e293b",
             margin: "0 0 20px" }}>
-            Edit Profile
+            {t("profile.edit")}
           </h3>
 
           <form onSubmit={handleProfileSave}>
             {[
-              { key: "full_name", label: "Full Name", icon: <User size={16} color="#94a3b8" />, ph: "Your full name" },
-              { key: "phone",     label: "Phone",     icon: <Phone size={16} color="#94a3b8" />, ph: "+91 98765 43210" },
-              { key: "location",  label: "Location",  icon: <MapPin size={16} color="#94a3b8" />, ph: "City, State" },
+              { key: "full_name", label: t("profile.fullName"), icon: <User size={16} color="#94a3b8" />, ph: t("profile.fullNamePlaceholder") },
+              { key: "phone",     label: t("profile.phone"), icon: <Phone size={16} color="#94a3b8" />, ph: "+91 98765 43210" },
+              { key: "location",  label: t("profile.location"), icon: <MapPin size={16} color="#94a3b8" />, ph: t("profile.locationPlaceholder") },
             ].map(({ key, label, icon, ph }) => (
               <div key={key} style={{ marginBottom: 16 }}>
                 <label style={{ display: "block", fontSize: 13, fontWeight: 600,
@@ -155,7 +158,7 @@ export default function ProfilePage() {
                 fontSize: 14, fontWeight: 700, cursor: saving ? "wait" : "pointer",
               }}>
               <Save size={17} />
-              {saving ? "Saving..." : "Save Changes"}
+              {saving ? t("profile.saving") : t("profile.save")}
             </motion.button>
           </form>
         </motion.div>
@@ -176,10 +179,10 @@ export default function ProfilePage() {
             </div>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#1e293b" }}>
-                Change Password
+                {t("profile.changePassword")}
               </div>
               <div style={{ fontSize: 12, color: "#94a3b8" }}>
-                Update your account password
+                {t("profile.changePasswordSub")}
               </div>
             </div>
             <span style={{ fontSize: 18, color: "#94a3b8" }}>
@@ -191,9 +194,9 @@ export default function ProfilePage() {
             <div style={{ padding: "0 28px 24px", borderTop: "1px solid #f1f5f9" }}>
               <form onSubmit={handlePasswordChange} style={{ marginTop: 16 }}>
                 {[
-                  { key: "current_password", label: "Current Password", ph: "Current password" },
-                  { key: "new_password",     label: "New Password",     ph: "Min. 8 characters" },
-                  { key: "confirm",          label: "Confirm New Password", ph: "Repeat new password" },
+                  { key: "current_password", label: t("profile.current"), ph: t("profile.currentPlaceholder") },
+                  { key: "new_password",     label: t("profile.newPassword"), ph: t("profile.newPlaceholder") },
+                  { key: "confirm",          label: t("profile.confirm"), ph: t("profile.confirmPlaceholder") },
                 ].map(({ key, label, ph }) => (
                   <div key={key} style={{ marginBottom: 14 }}>
                     <label style={{ display: "block", fontSize: 13, fontWeight: 600,
@@ -216,7 +219,7 @@ export default function ProfilePage() {
                     fontSize: 14, fontWeight: 700,
                     cursor: pwLoading ? "wait" : "pointer",
                   }}>
-                  {pwLoading ? "Updating..." : "🔐 Update Password"}
+                  {pwLoading ? t("profile.updating") : t("profile.updatePassword")}
                 </button>
               </form>
             </div>

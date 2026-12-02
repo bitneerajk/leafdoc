@@ -8,10 +8,12 @@ import { motion } from "framer-motion";
 import { Leaf, Eye, EyeOff, User, Lock } from "lucide-react";
 import toast from "react-hot-toast";
 import useAuthStore from "../services/authStore";
+import { useT, translateServerMessage } from "../i18n";
 
 export default function LoginPage() {
   const navigate     = useNavigate();
   const { login }    = useAuthStore();
+  const t = useT();
 
   const [form, setForm] = useState({ identifier: "", password: "" });
   const [show, setShow] = useState(false);
@@ -21,8 +23,8 @@ export default function LoginPage() {
 
   const validate = () => {
     const e = {};
-    if (!form.identifier.trim()) e.identifier = "Username or email is required";
-    if (!form.password) e.password = "Password is required";
+    if (!form.identifier.trim()) e.identifier = t("login.identifierRequired");
+    if (!form.password) e.password = t("login.passwordRequired");
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -37,11 +39,12 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result.success) {
-      toast.success("Welcome back! 🌿");
+      toast.success(t("login.welcome"));
       navigate("/dashboard");
     } else {
-      setServerError(result.error || "Request failed. Please try again.");
-      toast.error(result.error || "Login failed");
+      const msg = translateServerMessage(result.error) || t("login.failed");
+      setServerError(msg);
+      toast.error(msg);
     }
   };
 
@@ -74,10 +77,10 @@ export default function LoginPage() {
             <Leaf size={28} color="#fff" />
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
-            Welcome back
+            {t("login.title")}
           </h1>
           <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-            Sign in to your LeafDoc account
+            {t("login.subtitle")}
           </p>
         </div>
 
@@ -98,14 +101,14 @@ export default function LoginPage() {
             <div style={{ marginBottom: 18, position: "relative" }}>
               <label htmlFor="login-identifier" style={{ display: "block", fontSize: 13,
                 fontWeight: 600, color: "#374151", marginBottom: 6 }}>
-                Username or Email
+                {t("login.identifier")}
               </label>
               <div style={{ position: "relative" }}>
                 <User size={16} color="#94a3b8" style={{
                   position: "absolute", left: 14, top: "50%",
                   transform: "translateY(-50%)" }} />
                 <input id="login-identifier" type="text"
-                  placeholder="your user ID or you@example.com"
+                  placeholder={t("login.identifierPlaceholder")}
                   autoComplete="username" autoCapitalize="none" spellCheck={false}
                   value={form.identifier}
                   onChange={(e) => setForm({ ...form, identifier: e.target.value })}
@@ -121,7 +124,7 @@ export default function LoginPage() {
             {/* Password */}
             <div style={{ marginBottom: 24, position: "relative" }}>
               <label style={{ display: "block", fontSize: 13, fontWeight: 600,
-                color: "#374151", marginBottom: 6 }}>Password</label>
+                color: "#374151", marginBottom: 6 }}>{t("login.password")}</label>
               <div style={{ position: "relative" }}>
                 <Lock size={16} color="#94a3b8" style={{
                   position: "absolute", left: 14, top: "50%",
@@ -159,17 +162,17 @@ export default function LoginPage() {
                 fontSize: 15, fontWeight: 700, cursor: loading ? "wait" : "pointer",
                 boxShadow: loading ? "none" : "0 4px 14px rgba(26,92,26,0.35)",
               }}>
-              {loading ? "Signing in..." : "Sign In 🌿"}
+              {loading ? t("login.submitting") : t("login.submit")}
             </motion.button>
           </form>
 
           {/* Divider */}
           <div style={{ textAlign: "center", margin: "20px 0 0", fontSize: 14,
             color: "#64748b" }}>
-            Don't have an account?{" "}
+            {t("login.noAccount")}{" "}
             <Link to="/register" style={{ color: "#1A5C1A", fontWeight: 700,
               textDecoration: "none" }}>
-              Create one
+              {t("login.createOne")}
             </Link>
           </div>
         </div>

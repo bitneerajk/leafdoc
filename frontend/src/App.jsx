@@ -6,6 +6,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import useAuthStore from "./services/authStore";
+import { useHtmlLang } from "./i18n";
+import LanguageSwitcher from "./components/LanguageSwitcher";
 
 // Pages
 import LandingPage   from "./pages/LandingPage";
@@ -42,8 +44,23 @@ function GuestRoute({ children }) {
 }
 
 
+// Pages without the main navbar (login, register, 404) get the language
+// switcher in the top-right corner instead.
+function WithCornerLanguage({ children }) {
+  return (
+    <>
+      <div style={{ position: "fixed", top: 16, right: 16, zIndex: 200 }}>
+        <LanguageSwitcher />
+      </div>
+      {children}
+    </>
+  );
+}
+
+
 // ── App ───────────────────────────────────────────────────────────────────────
 export default function App() {
+  useHtmlLang();
   return (
     <BrowserRouter>
       {/* Toast notifications */}
@@ -53,7 +70,7 @@ export default function App() {
           duration: 4000,
           style: {
             borderRadius: "10px",
-            fontFamily:   "Inter, sans-serif",
+            fontFamily:   "Inter, \"Noto Sans Devanagari\", sans-serif",
             fontSize:     "14px",
           },
           success: { iconTheme: { primary: "#1A5C1A", secondary: "#fff" } },
@@ -66,11 +83,11 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
 
         <Route path="/login" element={
-          <GuestRoute><LoginPage /></GuestRoute>
+          <GuestRoute><WithCornerLanguage><LoginPage /></WithCornerLanguage></GuestRoute>
         } />
 
         <Route path="/register" element={
-          <GuestRoute><RegisterPage /></GuestRoute>
+          <GuestRoute><WithCornerLanguage><RegisterPage /></WithCornerLanguage></GuestRoute>
         } />
 
         {/* ── Protected (user) ── */}
@@ -111,7 +128,7 @@ export default function App() {
         } />
 
         {/* ── 404 ── */}
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="*" element={<WithCornerLanguage><NotFoundPage /></WithCornerLanguage>} />
       </Routes>
     </BrowserRouter>
   );

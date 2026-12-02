@@ -3,8 +3,10 @@
  */
 import { Link } from "react-router-dom";
 import { Leaf } from "lucide-react";
+import { useT } from "../i18n";
 
 export default function NotFoundPage() {
+  const t = useT();
   return (
     <div style={{ minHeight: "100vh",
       background: "linear-gradient(160deg, #f0fdf4 0%, #f8fafc 100%)",
@@ -18,17 +20,17 @@ export default function NotFoundPage() {
         </h1>
         <h2 style={{ fontSize: 22, fontWeight: 700, color: "#1e293b",
           margin: "0 0 12px" }}>
-          Page Not Found
+          {t("notFound.title")}
         </h2>
         <p style={{ fontSize: 15, color: "#64748b", margin: "0 0 28px" }}>
-          The page you're looking for doesn't exist.
+          {t("notFound.body")}
         </p>
         <Link to="/" style={{ textDecoration: "none",
           display: "inline-flex", alignItems: "center", gap: 8,
           background: "linear-gradient(135deg, #1A5C1A, #2D8A2D)",
           color: "#fff", padding: "13px 28px", borderRadius: 12,
           fontSize: 15, fontWeight: 700 }}>
-          <Leaf size={18} /> Back to Home
+          <Leaf size={18} /> {t("notFound.home")}
         </Link>
       </div>
     </div>
