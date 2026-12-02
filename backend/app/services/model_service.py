@@ -26,6 +26,9 @@ CLASS_LABELS = [
 ]
 
 
+NOT_A_PLANT_LABEL = "Other___Not_a_plant"   # v2 model: photos that are not plants
+
+
 def _label_key(label: str) -> str:
     """'Corn_(maize)___Common_rust_' and 'Corn___Common_rust' -> 'corn___common_rust'."""
     return re.sub(r"_?\([^)]*\)", "", label).rstrip("_").lower()
@@ -58,6 +61,11 @@ class ModelService:
         self.is_tflite    = str(model_path).lower().endswith(".tflite")
         self.labels       = list(CLASS_LABELS)
         self._lock        = threading.Lock()   # TFLite interpreters are not thread-safe
+
+    @property
+    def has_reject_class(self) -> bool:
+        """True for the v2 model, which has a 'not a plant' class."""
+        return NOT_A_PLANT_LABEL in self.labels
 
     # -- helpers -----------------------------------------------------------
     def _load_labels(self):

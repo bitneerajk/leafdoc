@@ -376,11 +376,12 @@ def test_leaf_check_pale_smooth_green_is_doubtful():
     assert check_leaf(shirt).verdict == "weak"
 
 
-def _fake_model(confidence):
+def _fake_model(confidence, label="Tomato___healthy", v2=False):
     class Fake:
+        has_reject_class = v2
         def predict(self, _bytes):
             return {
-                "class_label": "Tomato___healthy", "crop": "Tomato", "disease": "healthy",
+                "class_label": label, "crop": label.split("___")[0], "disease": label.split("___")[1],
                 "is_healthy": True, "confidence": confidence,
                 "confidence_raw": confidence / 100, "above_threshold": confidence >= 70,
                 "top_predictions": [{"class_label": "Tomato___healthy", "confidence": confidence}],
@@ -405,6 +406,56 @@ async def test_predict_doubtful_photo_needs_confident_model(client, auth_headers
         res = await client.post("/api/v1/disease/predict", headers=auth_headers,
                                 files={"file": ("leafish.jpg", shirt, "image/jpeg")})
         assert res.status_code == 200
+    finally:
+        app.dependency_overrides.pop(get_model_service, None)
+
+
+@pytest.mark.asyncio
+async def test_v2_model_not_a_plant_class_is_rejected(client, auth_headers):
+    from app.services.model_service import get_model_service
+    try:
+        app.dependency_overrides[get_model_service] = lambda: _fake_model(97.0, "Other___Not_a_plant", v2=True)
+        res = await client.post("/api/v1/disease/predict", headers=auth_headers,
+                                files={"file": ("leaf.jpg", _leaf_photo(), "image/jpeg")})
+        assert res.status_code == 422
+        assert "No plant leaf" in res.json()["detail"]
+    finally:
+        app.dependency_overrides.pop(get_model_service, None)
+
+
+def _flower_photo():
+    """Mostly pink-red petals with no green, like a rose close-up."""
+    import cv2, numpy as np
+    rng = np.random.default_rng(1)
+    img = np.full((300, 300, 3), (70, 70, 70), np.uint8)
+    for i in range(40):
+        cv2.ellipse(img, (150, 150), (130, 40), i * 9, 0, 360, (90, 40, 225), -1)
+    noise = rng.integers(-20, 20, img.shape, dtype=np.int16)
+    return _jpeg(np.clip(img.astype(np.int16) + noise, 0, 255).astype(np.uint8))
+
+
+@pytest.mark.asyncio
+async def test_v2_flower_needs_very_confident_model(client, auth_headers):
+    from app.services.model_service import get_model_service
+    from app.utils.leaf_check import check_leaf
+    flower = _flower_photo()
+    assert check_leaf(flower).verdict == "no_leaf"
+    try:
+        app.dependency_overrides[get_model_service] = lambda: _fake_model(96.0, "Rose___Flower", v2=True)
+        res = await client.post("/api/v1/disease/predict", headers=auth_headers,
+                                files={"file": ("rose.jpg", flower, "image/jpeg")})
+        assert res.status_code == 200
+
+        app.dependency_overrides[get_model_service] = lambda: _fake_model(72.0, "Rose___Flower", v2=True)
+        res = await client.post("/api/v1/disease/predict", headers=auth_headers,
+                                files={"file": ("rose.jpg", flower, "image/jpeg")})
+        assert res.status_code == 422
+
+        # The v1 model (no "not a plant" class) never gets such photos
+        app.dependency_overrides[get_model_service] = lambda: _fake_model(96.0, "Tomato___healthy", v2=False)
+        res = await client.post("/api/v1/disease/predict", headers=auth_headers,
+                                files={"file": ("rose.jpg", flower, "image/jpeg")})
+        assert res.status_code == 422
     finally:
         app.dependency_overrides.pop(get_model_service, None)
 

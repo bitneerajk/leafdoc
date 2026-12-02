@@ -16,7 +16,10 @@ from app.schemas.schemas import (
 from app.services.model_service import get_model_service, ModelService
 from app.routers.auth import get_current_user
 from app.config import settings
-from app.utils.leaf_check import check_leaf
+from app.utils.leaf_check import check_leaf, NO_LEAF_MESSAGE, PERSON_MESSAGE
+from app.services.model_service import NOT_A_PLANT_LABEL
+
+STRICT_CONFIDENCE = 0.85    # needed when the photo shows little leaf colour
 
 logger    = logging.getLogger(__name__)
 router    = APIRouter(prefix="/api/v1/disease", tags=["🌿 Disease Detection"])
@@ -47,7 +50,11 @@ async def predict_disease(
             leaf = check_leaf(image_bytes)
         except Exception:
             raise HTTPException(400, "File does not appear to be a valid image.")
-        if leaf.verdict == "no_leaf":
+        # A person is always rejected. A photo with little green is rejected
+        # too, unless the model has a "not a plant" class (v2): flowers can be
+        # mostly red/yellow, so then the model gets to decide (strictly, below).
+        if leaf.verdict == "no_leaf" and (leaf.reason == PERSON_MESSAGE
+                                          or not model_service.has_reject_class):
             logger.info(f"Rejected non-leaf upload from user {current_user.id}: {leaf.as_dict()}")
             raise HTTPException(422, leaf.reason)
 
@@ -58,6 +65,18 @@ async def predict_disease(
     except Exception as e:
         logger.error(f"Prediction error: {e}")
         raise HTTPException(500, "Error processing image. Try a clearer photo.")
+
+    # The v2 model itself can say "this is not a plant".
+    if result["class_label"] == NOT_A_PLANT_LABEL:
+        logger.info(f"Model rejected upload from user {current_user.id} as not a plant "
+                    f"({result['confidence']}%)")
+        raise HTTPException(422, NO_LEAF_MESSAGE)
+
+    # Little leaf colour (e.g. a flower photo): accept only a very confident plant result.
+    if leaf is not None and leaf.verdict == "no_leaf" and result["confidence_raw"] < STRICT_CONFIDENCE:
+        logger.info(f"Rejected colourful non-leaf upload from user {current_user.id}: "
+                    f"{leaf.as_dict()} conf={result['confidence']}")
+        raise HTTPException(422, NO_LEAF_MESSAGE)
 
     # A doubtful leaf (pale or smooth green, e.g. a green shirt) is only
     # accepted when the model itself is confident about it.
