@@ -307,16 +307,32 @@ def _jpeg(img) -> bytes:
 
 
 def _leaf_photo(spots=False, sick=False):
-    """Leaf-shaped green ellipse on a grey background, like PlantVillage."""
+    """Textured green leaf with veins on a grey background, like PlantVillage."""
     import cv2, numpy as np
+    rng = np.random.default_rng(0)
     img = np.full((300, 300, 3), 120, np.uint8)
     leaf_bgr = (40, 150, 60) if not sick else (40, 120, 90)        # green / olive
     cv2.ellipse(img, (150, 150), (120, 70), 30, 0, 360, leaf_bgr, -1)
+    for k in range(-5, 6):                                          # veins
+        angle = 0.52 + k * 0.25
+        cv2.line(img, (150, 150), (150 + int(100 * np.cos(angle)), 150 + int(90 * np.sin(angle))),
+                 (60, 190, 110), 2)
+    cv2.line(img, (46, 90), (254, 210), (70, 200, 120), 3)          # midrib
     if spots or sick:
         n = 6 if spots else 14
-        for i in range(n):                                          # brown lesions
+        for i in range(n):                                          # orange-brown lesions
             cv2.circle(img, (80 + (i * 37) % 150, 110 + (i * 23) % 80), 14 if sick else 9,
-                       (30, 70, 140), -1)
+                       (40, 90, 170), -1)
+    noise = rng.integers(-18, 18, img.shape, dtype=np.int16)        # natural texture
+    return _jpeg(np.clip(img.astype(np.int16) + noise, 0, 255).astype(np.uint8))
+
+
+def _selfie_photo():
+    """Face-like skin area above a pale green T-shirt (the case that slipped through)."""
+    import cv2, numpy as np
+    img = np.full((400, 300, 3), (235, 235, 240), np.uint8)
+    cv2.ellipse(img, (150, 170), (110, 140), 0, 0, 360, (150, 175, 225), -1)   # skin
+    cv2.rectangle(img, (0, 300), (300, 400), (150, 215, 185), -1)               # pale green shirt
     return _jpeg(img)
 
 
@@ -334,7 +350,8 @@ def _bedsheet_photo():
 def test_leaf_check_accepts_leaves():
     from app.utils.leaf_check import check_leaf
     for photo in (_leaf_photo(), _leaf_photo(spots=True), _leaf_photo(sick=True)):
-        assert check_leaf(photo).is_leaf
+        res = check_leaf(photo)
+        assert res.verdict == "leaf", res.as_dict()
 
 
 def test_leaf_check_rejects_non_leaf():
@@ -342,8 +359,67 @@ def test_leaf_check_rejects_non_leaf():
     from app.utils.leaf_check import check_leaf
     plain_white = _jpeg(np.full((200, 200, 3), 245, np.uint8))
     brown_table = _jpeg(np.full((200, 200, 3), (40, 80, 150), np.uint8))   # brown only
-    for photo in (_bedsheet_photo(), plain_white, brown_table):
-        assert not check_leaf(photo).is_leaf
+    for photo in (_bedsheet_photo(), plain_white, brown_table, _selfie_photo()):
+        assert check_leaf(photo).verdict == "no_leaf"
+
+
+def test_leaf_check_flags_selfie_as_person():
+    from app.utils.leaf_check import check_leaf, PERSON_MESSAGE
+    assert check_leaf(_selfie_photo()).reason == PERSON_MESSAGE
+
+
+def test_leaf_check_pale_smooth_green_is_doubtful():
+    """A plain green object (shirt, wall) is only 'weak', never a clear leaf."""
+    import numpy as np
+    from app.utils.leaf_check import check_leaf
+    shirt = _jpeg(np.full((200, 200, 3), (150, 215, 185), np.uint8))
+    assert check_leaf(shirt).verdict == "weak"
+
+
+def _fake_model(confidence):
+    class Fake:
+        def predict(self, _bytes):
+            return {
+                "class_label": "Tomato___healthy", "crop": "Tomato", "disease": "healthy",
+                "is_healthy": True, "confidence": confidence,
+                "confidence_raw": confidence / 100, "above_threshold": confidence >= 70,
+                "top_predictions": [{"class_label": "Tomato___healthy", "confidence": confidence}],
+                "processing_time": 0.01,
+            }
+    return Fake()
+
+
+@pytest.mark.asyncio
+async def test_predict_doubtful_photo_needs_confident_model(client, auth_headers):
+    import numpy as np
+    from app.services.model_service import get_model_service
+    shirt = _jpeg(np.full((200, 200, 3), (150, 215, 185), np.uint8))
+    try:
+        app.dependency_overrides[get_model_service] = lambda: _fake_model(46.8)
+        res = await client.post("/api/v1/disease/predict", headers=auth_headers,
+                                files={"file": ("shirt.jpg", shirt, "image/jpeg")})
+        assert res.status_code == 422
+        assert "could not recognise a plant leaf" in res.json()["detail"]
+
+        app.dependency_overrides[get_model_service] = lambda: _fake_model(92.0)
+        res = await client.post("/api/v1/disease/predict", headers=auth_headers,
+                                files={"file": ("leafish.jpg", shirt, "image/jpeg")})
+        assert res.status_code == 200
+    finally:
+        app.dependency_overrides.pop(get_model_service, None)
+
+
+@pytest.mark.asyncio
+async def test_predict_accepts_clear_leaf(client, auth_headers):
+    from app.services.model_service import get_model_service
+    try:
+        app.dependency_overrides[get_model_service] = lambda: _fake_model(55.0)
+        res = await client.post("/api/v1/disease/predict", headers=auth_headers,
+                                files={"file": ("leaf.jpg", _leaf_photo(spots=True), "image/jpeg")})
+        assert res.status_code == 200
+        assert res.json()["above_threshold"] is False      # shown with the "not sure" box
+    finally:
+        app.dependency_overrides.pop(get_model_service, None)
 
 
 @pytest.mark.asyncio

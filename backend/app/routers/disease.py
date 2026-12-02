@@ -16,7 +16,7 @@ from app.schemas.schemas import (
 from app.services.model_service import get_model_service, ModelService
 from app.routers.auth import get_current_user
 from app.config import settings
-from app.utils.leaf_check import check_leaf, NO_LEAF_MESSAGE
+from app.utils.leaf_check import check_leaf
 
 logger    = logging.getLogger(__name__)
 router    = APIRouter(prefix="/api/v1/disease", tags=["🌿 Disease Detection"])
@@ -41,19 +41,15 @@ async def predict_disease(
 
     # The model only knows leaves and would "diagnose" any photo, so check
     # for a plant leaf first and don't save or score photos without one.
+    leaf = None
     if settings.LEAF_CHECK_ENABLED:
         try:
             leaf = check_leaf(image_bytes)
         except Exception:
             raise HTTPException(400, "File does not appear to be a valid image.")
-        if not leaf.is_leaf:
+        if leaf.verdict == "no_leaf":
             logger.info(f"Rejected non-leaf upload from user {current_user.id}: {leaf.as_dict()}")
-            raise HTTPException(422, NO_LEAF_MESSAGE)
-
-    filename  = f"{uuid.uuid4().hex}.{ext}"
-    file_path = UPLOAD_DIR / filename
-    async with aiofiles.open(file_path, "wb") as f:
-        await f.write(image_bytes)
+            raise HTTPException(422, leaf.reason)
 
     try:
         result = model_service.predict(image_bytes)
@@ -62,6 +58,18 @@ async def predict_disease(
     except Exception as e:
         logger.error(f"Prediction error: {e}")
         raise HTTPException(500, "Error processing image. Try a clearer photo.")
+
+    # A doubtful leaf (pale or smooth green, e.g. a green shirt) is only
+    # accepted when the model itself is confident about it.
+    if leaf is not None and leaf.verdict == "weak" and not result["above_threshold"]:
+        logger.info(f"Rejected doubtful upload from user {current_user.id}: "
+                    f"{leaf.as_dict()} conf={result['confidence']}")
+        raise HTTPException(422, leaf.reason)
+
+    filename  = f"{uuid.uuid4().hex}.{ext}"
+    file_path = UPLOAD_DIR / filename
+    async with aiofiles.open(file_path, "wb") as f:
+        await f.write(image_bytes)
 
     stmt = select(Disease).where(Disease.class_label == result["class_label"])
     disease_record = (await db.execute(stmt)).scalar_one_or_none()
