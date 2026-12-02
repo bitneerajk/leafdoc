@@ -10,6 +10,7 @@ import logging
 from app.db.session import AsyncSessionLocal, init_db
 from app.db.models import Crop, Disease, User, UserRole, SeverityLevel
 from app.services.auth_service import hash_password
+from app.db.seed_india import CROPS_INDIA, DISEASES_INDIA
 
 logger = logging.getLogger(__name__)
 
@@ -479,7 +480,7 @@ async def seed_database():
 
             # ── Crops ─────────────────────────────────────────────────────────
             crop_map = {}
-            for crop_data in CROPS:
+            for crop_data in CROPS + CROPS_INDIA:
                 existing = (await db.execute(
                     select(Crop).where(Crop.name == crop_data["name"])
                 )).scalar_one_or_none()
@@ -492,11 +493,11 @@ async def seed_database():
                 else:
                     crop_map[crop_data["name"]] = existing.id
 
-            print(f"✅ {len(CROPS)} crops seeded")
+            print(f"✅ {len(CROPS) + len(CROPS_INDIA)} crops seeded")
 
             # ── Diseases ──────────────────────────────────────────────────────
             disease_count = 0
-            for d in DISEASES:
+            for d in DISEASES + DISEASES_INDIA:
                 existing = (await db.execute(
                     select(Disease).where(Disease.class_label == d["class_label"])
                 )).scalar_one_or_none()

@@ -6,9 +6,11 @@
  * fall back to English.
  */
 
+import { CROP_NAMES_INDIA, DISEASE_NAMES_INDIA } from "./diseases_india";
+
 const HEALTHY = { en: "Healthy", hi: "स्वस्थ", hinglish: "Healthy (swasth)" };
 
-export const CROP_NAMES = {
+const CROP_NAMES_PV = {
   "Apple":                   { en: "Apple",            hi: "सेब",              hinglish: "Apple (seb)" },
   "Blueberry":               { en: "Blueberry",        hi: "ब्लूबेरी",          hinglish: "Blueberry" },
   "Cherry_(including_sour)": { en: "Cherry",           hi: "चेरी",             hinglish: "Cherry" },
@@ -27,7 +29,7 @@ export const CROP_NAMES = {
   "Tomato":                  { en: "Tomato",           hi: "टमाटर",            hinglish: "Tamatar (tomato)" },
 };
 
-export const DISEASE_NAMES = {
+const DISEASE_NAMES_PV = {
   "Apple___Apple_scab":        { en: "Apple scab",        hi: "सेब की पपड़ी (स्कैब)",     hinglish: "Apple scab (papdi rog)" },
   "Apple___Black_rot":         { en: "Black rot",         hi: "काला सड़न",               hinglish: "Black rot (kaala sadan)" },
   "Apple___Cedar_apple_rust":  { en: "Cedar apple rust",  hi: "सीडर एप्पल रस्ट (रतुआ)",    hinglish: "Cedar apple rust (ratua)" },
@@ -78,3 +80,6 @@ export const DISEASE_NAMES = {
                                { en: "Mosaic virus",      hi: "मोज़ेक विषाणु",            hinglish: "Mosaic virus" },
   "Tomato___healthy":          HEALTHY,
 };
+
+export const CROP_NAMES    = { ...CROP_NAMES_PV, ...CROP_NAMES_INDIA };
+export const DISEASE_NAMES = { ...DISEASE_NAMES_PV, ...DISEASE_NAMES_INDIA };
