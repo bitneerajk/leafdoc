@@ -70,6 +70,8 @@ def collect(cmap):
         for folder, files in sorted(folders.items()):
             if any(e["source"] == src and matches(folder, e["match"]) for e in excludes):
                 continue
+            if not any(r["source"] == src and matches(folder, r["match"]) for r in cmap["rules"]):
+                print(f"   ⚠️  no rule for {src}/{folder} ({len(files)} photos) – not used")
             for rule in cmap["rules"]:
                 if rule["source"] == src and matches(folder, rule["match"]):
                     label = rule["label"].replace("{folder}", Path(folder).name)
