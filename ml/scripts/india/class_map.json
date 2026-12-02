@@ -1,0 +1,24 @@
+{
+  "max_per_class": 1200,
+  "min_per_class": 60,
+  "max_override": { "Other___Not_a_plant": 3500 },
+  "rules": [
+    { "source": "plant_village", "match": "*", "label": "{folder}", "canonical": true },
+
+    { "source": "imagenette", "match": "*", "label": "Other___Not_a_plant" },
+    { "source": "dtd",        "match": "*", "label": "Other___Not_a_plant" },
+    { "source": "caltech101", "match": "*", "label": "Other___Not_a_plant" },
+    { "source": "lfw",        "match": "*", "label": "Other___Not_a_plant" }
+  ],
+  "exclude": [
+    { "source": "dtd", "match": "veined" },
+    { "source": "dtd", "match": "leafy" },
+    { "source": "caltech101", "match": "bonsai" },
+    { "source": "caltech101", "match": "lotus" },
+    { "source": "caltech101", "match": "sunflower" },
+    { "source": "caltech101", "match": "water_lilly" },
+    { "source": "caltech101", "match": "strawberry" },
+    { "source": "caltech101", "match": "joshua_tree" },
+    { "source": "caltech101", "match": "background_google" }
+  ]
+}
