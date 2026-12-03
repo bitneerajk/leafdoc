@@ -32,11 +32,14 @@
 ## 🎯 Overview
 
 LeafDoc is a production-ready web application that uses **MobileNetV2 Transfer Learning**
-to detect plant diseases from leaf photographs. Trained on the **PlantVillage dataset**
-(54,306 images · 38 classes · 14 crop species) with **>90% accuracy**.
+to detect plant diseases from leaf photographs. The v2 model is trained on the
+**PlantVillage dataset plus free Indian crop, herb and flower datasets** (Mendeley Data, CC BY 4.0):
+89,352 images · 115 classes · 49 plants, with **93.7% test accuracy** (13,468 held-out images).
+(v1: PlantVillage only, 38 classes, 95.6%.)
 
 ### Key Features
-- 🔍 **38 disease classes** across 14 crops (Tomato, Potato, Apple, Grape, Corn...)
+- 🔍 **115 classes** across 49 plants: rice, wheat, cotton, sugarcane, mango, chilli, tomato, potato,
+  herbs (coriander, mint, curry leaf…), flowers (rose, marigold, hibiscus…), plus a "not a plant" class
 - ⚡ **Real-time prediction** — results in under 2 seconds
 - 💊 **Treatment guidance** — cause, symptoms, treatment, pesticide recommendations
 - 📊 **Prediction history** — track all past diagnoses

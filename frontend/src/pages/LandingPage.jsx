@@ -10,10 +10,10 @@ import { useT, useLanguage, cropName } from "../i18n";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 
 const STATS = [
-  { value: "54K+",  key: "images"   },
-  { value: "38",    key: "classes"  },
-  { value: "14",    key: "crops"    },
-  { value: ">90%",  key: "accuracy" },
+  { value: "89K+",  key: "images"   },
+  { value: "115",   key: "classes"  },
+  { value: "49",    key: "crops"    },
+  { value: "93.7%", key: "accuracy" },
 ];
 
 const FEATURES = [
@@ -26,6 +26,9 @@ const FEATURES = [
 const CROPS = [
   ["🍎", "Apple"], ["🌽", "Corn_(maize)"], ["🍇", "Grape"], ["🍊", "Orange"], ["🥔", "Potato"],
   ["🍅", "Tomato"], ["🫑", "Pepper,_bell"], ["🍓", "Strawberry"], ["🍑", "Peach"], ["🫐", "Blueberry"],
+  ["🌾", "Rice"], ["🌾", "Wheat"], ["☁️", "Cotton"], ["🎋", "Sugarcane"], ["🥜", "Groundnut"],
+  ["🌶️", "Chilli"], ["🥭", "Mango"], ["🍋", "Citrus"], ["🌿", "Coriander"], ["🌱", "Mint"],
+  ["🌹", "Rose"], ["🌼", "Marigold"], ["🌺", "Hibiscus"],
 ];
 
 export default function LandingPage() {

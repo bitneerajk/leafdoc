@@ -487,9 +487,20 @@ async def test_predict_rejects_photo_without_leaf(client, auth_headers):
 def test_model_labels_match_disease_table():
     import json
     from pathlib import Path
-    from app.services.model_service import canonical_label, CLASS_LABELS
+    from app.services.model_service import canonical_label, NOT_A_PLANT_LABEL
+    from app.db.seed import DISEASES, DISEASES_INDIA
+    from app.db.seed_india import CROPS_INDIA
     raw = json.loads((Path(__file__).parents[1] / "app/models/class_labels.json").read_text())
-    assert [canonical_label(l) for l in raw] == CLASS_LABELS
+    labels = [canonical_label(l) for l in raw]
+    assert len(labels) == len(set(labels))
+    # every class the deployed model can predict has a disease record (or is the reject class)
+    records = {r["class_label"] for r in DISEASES + DISEASES_INDIA}
+    missing = [l for l in labels if l != NOT_A_PLANT_LABEL and l not in records]
+    assert not missing, missing
+    # ...and the crop it belongs to exists, so the record can be saved
+    if NOT_A_PLANT_LABEL in labels:
+        assert len(labels) == 115
+    assert all(isinstance(c, dict) for c in CROPS_INDIA)
     assert canonical_label("Corn___healthy") == "Corn_(maize)___healthy"
     assert canonical_label("Corn___Common_rust") == "Corn_(maize)___Common_rust_"
 

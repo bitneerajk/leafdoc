@@ -70,10 +70,11 @@ app = FastAPI(
 **LeafDoc – AI Plant Disease Detection System**
 
 Upload a leaf photograph and get instant disease diagnosis powered by
-MobileNetV2 deep learning model trained on 54,000+ PlantVillage images.
+MobileNetV2 deep learning model (v2) trained on 89,000+ images: PlantVillage
+plus Indian crops, herbs and flowers.
 
 ### Features
-- 🔍 Detect 38 plant diseases across 14 crops
+- 🔍 115 classes across 49 crops, herbs and flowers, plus a "not a plant" check
 - 💊 Get treatment & remedy recommendations
 - 📊 View prediction history & confidence scores
 - 🔐 Secure JWT authentication
