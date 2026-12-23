@@ -22,6 +22,7 @@ import NotFoundPage  from "./pages/NotFoundPage";
 
 // Layout
 import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
 
 
 // ── Route guard ───────────────────────────────────────────────────────────────
@@ -130,6 +131,8 @@ export default function App() {
         {/* ── 404 ── */}
         <Route path="*" element={<WithCornerLanguage><NotFoundPage /></WithCornerLanguage>} />
       </Routes>
+
+      <Footer />
     </BrowserRouter>
   );
 }

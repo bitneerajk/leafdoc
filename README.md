@@ -1,6 +1,11 @@
 # 🌿 LeafDoc – AI Plant Disease Detection System
 
 > **IGNOU MCA Final Year Project | MCSP-232**
+>
+> **Developed By:** Neeraj Kumar
+>
+> **Disclaimer:** This is an Educational Practical project.
+>
 > Detect plant diseases instantly using AI — upload a leaf photo and get diagnosis + treatment in seconds.
 
 ![LeafDoc Banner](https://img.shields.io/badge/LeafDoc-AI%20Plant%20Doctor-1A5C1A?style=for-the-badge&logo=leaf)
